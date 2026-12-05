@@ -93,7 +93,9 @@ export default function Dashboard() {
   const handleGenerate = async () => {
     const topic = topicInput.trim();
     // Enter in the topic field must respect the same guard as the disabled button.
-    if (!topic || ollamaStatus === 'offline') return;
+    // While setup is still pulling the model, generating would fail with
+    // "model isn't installed" and overwrite the download progress message.
+    if (!topic || ollamaStatus === 'offline' || isSettingUp) return;
 
     setTopic(topic);
     setGenerating(true);
@@ -204,7 +206,7 @@ export default function Dashboard() {
         />
         <button
           onClick={handleGenerate}
-          disabled={!topicInput.trim() || ollamaStatus === 'offline'}
+          disabled={!topicInput.trim() || ollamaStatus === 'offline' || isSettingUp}
           className="w-full mt-4 bg-duo-green hover:bg-duo-green-dark disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold text-lg py-4 rounded-2xl border-b-4 border-duo-green-dark hover:border-duo-green-dark/80 active:border-b-2 active:mt-[18px] transition-all"
         >
           GENERATE QUIZ
