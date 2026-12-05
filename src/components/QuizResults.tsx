@@ -70,6 +70,11 @@ export default function QuizResults() {
                     <p className="text-sm font-bold text-duo-green-dark mt-1">
                       {OPTION_LABELS[q.correctAnswer]}. {q.options[q.correctAnswer]}
                     </p>
+                    {/* The explanation flashed by during the quiz; the review is
+                        where there's time to actually read why. */}
+                    {q.explanation && (
+                      <p className="text-xs text-duo-text-light mt-1 leading-snug">{q.explanation}</p>
+                    )}
                   </li>
                 ))}
               </ul>
