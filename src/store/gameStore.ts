@@ -113,6 +113,10 @@ const FAST_ANSWER_XP_BONUS = 5;
 const FAST_ANSWER_THRESHOLD_SECONDS = 10;
 const TIMER_DURATION_SECONDS = 30;
 
+function levelForXp(xp: number): number {
+  return Math.floor(xp / LEVEL_UP_XP) + 1;
+}
+
 export const useGameStore = create<GameStore>((set, get) => ({
   currentTopic: '',
   currentQuestionIndex: 0,
@@ -186,8 +190,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
         newXp += FAST_ANSWER_XP_BONUS;
       }
       newXp += XP_PER_QUESTION;
-      if (newXp >= newLevel * LEVEL_UP_XP) {
-        newLevel++;
+      if (levelForXp(newXp) > newLevel) {
+        newLevel = levelForXp(newXp);
         set({ showConfetti: true });
         setTimeout(() => {
           const s = get();
@@ -265,10 +269,15 @@ export const useGameStore = create<GameStore>((set, get) => ({
         streak = 0;
       }
       const hearts = Math.min(MAX_HEARTS, readCount(saved.hearts, MAX_HEARTS, 0));
+      const xp = readCount(saved.xp, 0, 0);
       set({
         hearts,
-        xp: readCount(saved.xp, 0, 0),
-        level: readCount(saved.level, 1, 1),
+        xp,
+        // Level is always floor(xp / 100) + 1 in play, so derive it rather than
+        // trust the saved value: a corrupt level fell back to 1 while xp stayed
+        // high, and every correct answer then "levelled up" with confetti until
+        // the level caught up again.
+        level: levelForXp(xp),
         streak,
         lastActiveDate,
         // Closing the app on the refill screen saves 0 hearts; reopening it
