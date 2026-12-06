@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { FiAward, FiArrowRight, FiRotateCcw } from 'react-icons/fi';
+import { FiAward, FiArrowRight, FiRotateCcw, FiTarget } from 'react-icons/fi';
 import { useGameStore } from '../store/gameStore';
 import TopBar from './TopBar';
 import { shuffleOptions } from '../lib/ollama';
@@ -20,10 +20,14 @@ export default function QuizResults() {
 
   // Replays the same questions without another (slow) round trip to Ollama.
   // Options are reshuffled so a retry tests the answers, not their positions.
-  const retryQuiz = () => {
-    setQuestions(questions.map((q) => ({ ...q, ...shuffleOptions(q.options, q.correctAnswer) })));
+  const replay = (subset: typeof questions) => {
+    setQuestions(subset.map((q) => ({ ...q, ...shuffleOptions(q.options, q.correctAnswer) })));
     setView('quiz');
   };
+  const retryQuiz = () => replay(questions);
+  // Drill just the questions that went wrong, so a long quiz doesn't have to
+  // be replayed in full to practise the two or three that were missed.
+  const retryMissed = () => replay(missed);
 
   const percent = total > 0 ? Math.round((correctCount / total) * 100) : 0;
   const message =
@@ -89,6 +93,17 @@ export default function QuizResults() {
           >
             Back to Dashboard <FiArrowRight />
           </button>
+
+          {/* Only offer it when it differs from a full retry. */}
+          {missed.length > 0 && missed.length < total && (
+            <button
+              onClick={retryMissed}
+              className="w-full mt-3 bg-white hover:bg-gray-50 text-duo-text font-bold py-3 rounded-2xl border-2 border-b-4 border-duo-border transition-all flex items-center justify-center gap-2"
+            >
+              <FiTarget aria-hidden="true" /> Practice {missed.length} missed
+              {missed.length === 1 ? ' question' : ' questions'}
+            </button>
+          )}
 
           {total > 0 && (
             <button
