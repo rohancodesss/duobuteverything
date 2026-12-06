@@ -111,7 +111,7 @@ const XP_PER_QUESTION = 10;
 const LEVEL_UP_XP = 100;
 const FAST_ANSWER_XP_BONUS = 5;
 const FAST_ANSWER_THRESHOLD_SECONDS = 10;
-const TIMER_DURATION_SECONDS = 30;
+export const TIMER_DURATION_SECONDS = 30;
 
 function levelForXp(xp: number): number {
   return Math.floor(xp / LEVEL_UP_XP) + 1;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { FiZap, FiAlertCircle, FiCheckCircle, FiDownload } from 'react-icons/fi';
-import { useGameStore } from '../store/gameStore';
+import { useGameStore, TIMER_DURATION_SECONDS } from '../store/gameStore';
 import { DEFAULT_MODEL, checkOllama, listModels, pullModel, generateQuiz, parseQuizResponse } from '../lib/ollama';
 import { CiTimer } from 'react-icons/ci';
 
@@ -162,7 +162,7 @@ export default function Dashboard() {
     </div>
     <div>
       <p className="font-bold text-slate-800">Timed Mode</p>
-      <p className="text-sm text-slate-500">30 seconds per question</p>
+      <p className="text-sm text-slate-500">{TIMER_DURATION_SECONDS} seconds per question</p>
     </div>
   </div>
 

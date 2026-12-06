@@ -1,8 +1,10 @@
 import { type TimerProps } from "../types/Timer.ts";
 import { motion } from "framer-motion"
+import { TIMER_DURATION_SECONDS } from "../store/gameStore";
 export default function Timer({
     seconds,
-    maxSeconds = 30,
+    // Same constant the store resets timeLeft to, so the bar starts full.
+    maxSeconds = TIMER_DURATION_SECONDS,
     enabled,
 }:TimerProps){
     if(!enabled)return null
