@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FiArrowRight, FiRotateCcw, FiCheck, FiX } from 'react-icons/fi';
-import { useGameStore } from '../store/gameStore';
+import { useGameStore, XP_PER_QUESTION } from '../store/gameStore';
 import ConfettiExplosion from 'react-confetti-explosion';
 import TopBar from './TopBar';
 import { playCorrectSound, playIncorrectSound } from '../lib/sound';
@@ -238,7 +238,13 @@ export default function QuizEngine() {
                   <div className="flex items-center gap-2">
                     <FiCheck className="text-duo-green text-xl shrink-0" />
                     <div>
-                      <p className="font-bold text-duo-green-dark">Correct! +{lastXpGain} XP</p>
+                      <p className="font-bold text-duo-green-dark">
+                        Correct! +{lastXpGain} XP
+                        {/* Otherwise +15 instead of +10 looks like a glitch. */}
+                        {lastXpGain > XP_PER_QUESTION && (
+                          <span className="ml-1 text-sm font-semibold">(fast answer bonus!)</span>
+                        )}
+                      </p>
                       {question.explanation && (
                         <p className="text-sm text-duo-text-light mt-1">{question.explanation}</p>
                       )}

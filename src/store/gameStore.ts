@@ -107,7 +107,7 @@ function readCount(value: unknown, fallback: number, min: number): number {
 }
 
 const MAX_HEARTS = 5;
-const XP_PER_QUESTION = 10;
+export const XP_PER_QUESTION = 10;
 const LEVEL_UP_XP = 100;
 const FAST_ANSWER_XP_BONUS = 5;
 const FAST_ANSWER_THRESHOLD_SECONDS = 10;
