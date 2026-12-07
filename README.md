@@ -59,7 +59,7 @@ Type a topic, hit **"Generate Quiz"**, and start learning!
 | **Hearts System** | Start with 5 hearts, lose 1 per wrong answer, refill screen at 0 |
 | **XP & Levels** | +10 XP per correct answer, 100 XP per level, confetti on level up |
 | **Daily Streak** | Fire icon tracks consecutive active days |
-| **Timed Mode** | Optional 30s per question; running out costs a heart, answering within 10s earns +5 bonus XP |
+| **Timed Mode** | Optional 30s per question; running out costs a heart, answering within 10s earns +5 bonus XP; the clock pauses while the window is minimized or hidden |
 | **Results Screen** | Score and XP earned at the end of each quiz, with a Retry button to replay the same questions |
 | **Sound Feedback** | Correct/incorrect tones via the Web Audio API, with a mute toggle in the top bar |
 | **Keyboard Friendly** | Answer and advance without touching the mouse (see below) |

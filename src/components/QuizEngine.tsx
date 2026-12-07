@@ -43,6 +43,9 @@ export default function QuizEngine() {
   if (!isTimed || hasAnswered) return;
 
   const timer = setInterval(() => {
+    // Minimizing the window or switching away shouldn't run the clock out
+    // and cost a heart for a question nobody was looking at.
+    if (document.hidden) return;
     setTimeLeft((prev) => Math.max(0, prev - 1));
   }, 1000);
 
