@@ -60,7 +60,8 @@ Type a topic, hit **"Generate Quiz"**, and start learning!
 | **XP & Levels** | +10 XP per correct answer, 100 XP per level, confetti on level up |
 | **Daily Streak** | Fire icon tracks consecutive active days |
 | **Timed Mode** | Optional 30s per question; running out costs a heart, answering within 10s earns +5 bonus XP; the clock pauses while the window is minimized or hidden |
-| **Results Screen** | Score and XP earned at the end of each quiz, with a Retry button to replay the same questions |
+| **Results Screen** | Score and XP earned at the end of each quiz, a review of every missed question with its correct answer and explanation, a **Practice missed questions** button to drill just those, and a Retry button to replay the whole quiz (options reshuffled) |
+| **Cancelable Generation** | Typo'd the topic? Hit **Cancel** (or `Esc`) on the loading screen to stop the request to Ollama |
 | **Sound Feedback** | Correct/incorrect tones via the Web Audio API, with a mute toggle in the top bar |
 | **Keyboard Friendly** | Answer and advance without touching the mouse (see below) |
 | **Duolingo UI** | Playful colors, heavy borders, spring animations |
@@ -71,6 +72,7 @@ Type a topic, hit **"Generate Quiz"**, and start learning!
 |-----|--------|
 | `1`–`4` or `A`–`D` | Select answer A–D |
 | `Enter` | Next question / see results (after answering) |
+| `Esc` | Cancel quiz generation (on the loading screen) |
 
 ## 🏗 Project Structure
 
