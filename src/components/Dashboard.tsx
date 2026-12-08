@@ -1,8 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { FiZap, FiAlertCircle, FiCheckCircle, FiDownload } from 'react-icons/fi';
+import { FiZap, FiAlertCircle, FiCheckCircle, FiDownload, FiX } from 'react-icons/fi';
 import { useGameStore, TIMER_DURATION_SECONDS } from '../store/gameStore';
-import { DEFAULT_MODEL, checkOllama, listModels, pullModel, generateQuiz, parseQuizResponse } from '../lib/ollama';
+import {
+  DEFAULT_MODEL,
+  GenerationCancelledError,
+  checkOllama,
+  listModels,
+  pullModel,
+  generateQuiz,
+  parseQuizResponse,
+} from '../lib/ollama';
 import { CiTimer } from 'react-icons/ci';
 
 // A pasted paragraph would bloat the prompt (and the model's echoed "topic"),
@@ -22,6 +30,26 @@ export default function Dashboard() {
   const setView = useGameStore((s) => s.setView);
   const setGenerating = useGameStore((s) => s.setGenerating);
   const isGenerating = useGameStore((s) => s.isGenerating);
+  // Generation on a small local model can take minutes; a typo'd topic
+  // shouldn't leave the user stuck on the spinner until it finishes.
+  const generationAbort = useRef<AbortController | null>(null);
+
+  const cancelGeneration = () => {
+    generationAbort.current?.abort();
+  };
+
+  useEffect(() => {
+    if (!isGenerating) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') generationAbort.current?.abort();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isGenerating]);
+
+  // Leaving the dashboard (or the app reloading in dev) must not leave a
+  // request running whose result would later yank the view to the quiz.
+  useEffect(() => () => generationAbort.current?.abort(), []);
 
   const checkConnection = async () => {
     setOllamaStatus('checking');
@@ -101,8 +129,11 @@ export default function Dashboard() {
     setGenerating(true);
     setStatusMsg(`Generating quiz about "${topic}"...`);
 
+    const controller = new AbortController();
+    generationAbort.current = controller;
     try {
-      const raw = await generateQuiz(topic);
+      const raw = await generateQuiz(topic, DEFAULT_MODEL, controller.signal);
+      if (controller.signal.aborted) throw new GenerationCancelledError();
       const parsed = parseQuizResponse(raw);
       if (!parsed || !parsed.questions || parsed.questions.length === 0) {
         setStatusMsg('Failed to parse quiz. The model returned invalid JSON. Try again.');
@@ -114,6 +145,12 @@ export default function Dashboard() {
       setStatusMsg('');
       setView('quiz');
     } catch (err) {
+      if (err instanceof GenerationCancelledError) {
+        // A deliberate cancel says nothing about Ollama's health, so skip the re-probe.
+        setStatusMsg(err.message);
+        setGenerating(false);
+        return;
+      }
       setStatusMsg(`Error: ${err instanceof Error ? err.message : 'Unknown error'}`);
       setGenerating(false);
       // Ollama may have stopped since the last check; re-probe so the status
@@ -134,6 +171,15 @@ export default function Dashboard() {
         </motion.div>
         <p role="status" aria-live="polite" className="text-duo-text font-semibold text-lg">{statusMsg || 'Generating quiz...'}</p>
         <p className="text-duo-text-light text-sm">The local AI model is crafting your questions</p>
+        <button
+          type="button"
+          autoFocus
+          onClick={cancelGeneration}
+          className="flex items-center gap-1 text-sm font-semibold text-duo-text-light hover:text-duo-text transition-colors"
+        >
+          <FiX aria-hidden="true" /> Cancel <span className="sr-only">quiz generation</span>
+          <kbd className="ml-1 text-xs font-normal border border-duo-border rounded px-1" aria-hidden="true">Esc</kbd>
+        </button>
       </div>
     );
   }
