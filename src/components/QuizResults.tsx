@@ -16,7 +16,10 @@ export default function QuizResults() {
   const setQuestions = useGameStore((s) => s.setQuestions);
   const setView = useGameStore((s) => s.setView);
   const missedQuestions = useGameStore((s) => s.missedQuestions);
-  const missed = missedQuestions.map((i) => questions[i]).filter((q) => q !== undefined);
+  const missedEntries = missedQuestions
+    .map(({ index, selected }) => ({ question: questions[index], selected }))
+    .filter((m): m is { question: (typeof questions)[number]; selected: number | null } => m.question !== undefined);
+  const missed = missedEntries.map((m) => m.question);
 
   // Replays the same questions without another (slow) round trip to Ollama.
   // Options are reshuffled so a retry tests the answers, not their positions.
@@ -68,10 +71,22 @@ export default function QuizResults() {
                 Review what you missed
               </h3>
               <ul className="max-h-60 overflow-y-auto flex flex-col gap-2 pr-1">
-                {missed.map((q) => (
+                {missedEntries.map(({ question: q, selected }) => (
                   <li key={q.id} className="rounded-2xl border-2 border-duo-border p-3">
                     <p className="text-sm font-semibold text-duo-text leading-snug">{q.question}</p>
+                    {/* Seeing the wrong pick next to the right one shows what got confused. */}
+                    {selected !== null && q.options[selected] !== undefined ? (
+                      <p className="text-sm font-semibold text-duo-red mt-1">
+                        <span className="sr-only">Your answer: </span>
+                        <span className="line-through decoration-1">
+                          {OPTION_LABELS[selected]}. {q.options[selected]}
+                        </span>
+                      </p>
+                    ) : (
+                      <p className="text-sm font-semibold text-duo-red mt-1">Time's up (no answer)</p>
+                    )}
                     <p className="text-sm font-bold text-duo-green-dark mt-1">
+                      <span className="sr-only">Correct answer: </span>
                       {OPTION_LABELS[q.correctAnswer]}. {q.options[q.correctAnswer]}
                     </p>
                     {/* The explanation flashed by during the quiz; the review is

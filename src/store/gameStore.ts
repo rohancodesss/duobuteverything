@@ -21,6 +21,11 @@ function isYesterday(dateStr: string): boolean {
 
 const STORAGE_KEY = 'duo_game_state';
 
+export interface MissedQuestion {
+  index: number;
+  selected: number | null;
+}
+
 interface GameStore {
   currentTopic: string;
   currentQuestionIndex: number;
@@ -37,8 +42,9 @@ interface GameStore {
   lastXpGain: number;
   correctCount: number;
   quizXpEarned: number;
-  // Indices into `questions` answered wrong (or timed out) this quiz, for review on the results screen.
-  missedQuestions: number[];
+  // Questions answered wrong (or timed out) this quiz, for review on the results
+  // screen: the index into `questions` and the option picked (null if time ran out).
+  missedQuestions: MissedQuestion[];
   showConfetti: boolean;
   isMuted: boolean;
   isTimed:boolean;
@@ -168,7 +174,7 @@ export const useGameStore = create<GameStore>((set, get) => ({
         selectedAnswer: null,
         lastXpGain: 0,
         hearts: newHearts,
-        missedQuestions: [...state.missedQuestions, state.currentQuestionIndex],
+        missedQuestions: [...state.missedQuestions, { index: state.currentQuestionIndex, selected: null }],
       };
       if (newHearts === 0) nextState.view = 'refill';
       set(nextState as GameStore);
@@ -216,7 +222,13 @@ export const useGameStore = create<GameStore>((set, get) => ({
       lastXpGain: newXp - state.xp,
       correctCount: state.correctCount + (correct ? 1 : 0),
       quizXpEarned: state.quizXpEarned + (newXp - state.xp),
-      missedQuestions: correct ? state.missedQuestions : [...state.missedQuestions, state.currentQuestionIndex],
+      missedQuestions: correct
+        ? state.missedQuestions
+        : [
+            ...state.missedQuestions,
+            // answerQuestion(-1) is the timeout path's "no answer"; record that as null.
+            { index: state.currentQuestionIndex, selected: selectedIndex >= 0 ? selectedIndex : null },
+          ],
       hearts: newHearts,
       xp: newXp,
       level: newLevel,
