@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { FiHeart, FiRotateCcw } from 'react-icons/fi';
-import { useGameStore } from '../store/gameStore';
+import { useGameStore, MAX_HEARTS } from '../store/gameStore';
 
 export default function RefillHearts() {
   const refillHearts = useGameStore((s) => s.refillHearts);
@@ -32,7 +32,7 @@ export default function RefillHearts() {
           onClick={refillHearts}
           className="w-full bg-duo-green hover:bg-duo-green-dark text-white font-bold text-lg py-4 rounded-2xl border-b-4 border-duo-green-dark hover:border-duo-green-dark/80 active:border-b-2 active:mt-[18px] transition-all flex items-center justify-center gap-2"
         >
-          <FiRotateCcw aria-hidden="true" /> Refill Hearts (5)
+          <FiRotateCcw aria-hidden="true" /> Refill Hearts ({MAX_HEARTS})
         </button>
 
         <p className="mt-4 text-xs text-duo-text-light">

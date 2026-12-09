@@ -1,7 +1,5 @@
 import { motion } from 'framer-motion';
-import { useGameStore } from '../store/gameStore';
-
-const LEVEL_UP_XP = 100;
+import { useGameStore, LEVEL_UP_XP } from '../store/gameStore';
 
 export default function XPProgressBar() {
   const xp = useGameStore((s) => s.xp);

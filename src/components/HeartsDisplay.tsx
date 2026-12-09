@@ -1,10 +1,11 @@
 import { motion } from 'framer-motion';
 import { FiHeart } from 'react-icons/fi';
-import { useGameStore } from '../store/gameStore';
+import { useGameStore, MAX_HEARTS } from '../store/gameStore';
 
 export default function HeartsDisplay() {
   const hearts = useGameStore((s) => s.hearts);
-  const maxHearts = 5;
+  // Same cap the store refills to, so the row can't show more slots than hearts exist.
+  const maxHearts = MAX_HEARTS;
 
   return (
     // The heart icons carry no text, so name the group with the count instead.

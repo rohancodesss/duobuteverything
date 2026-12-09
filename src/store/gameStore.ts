@@ -106,9 +106,9 @@ function readCount(value: unknown, fallback: number, min: number): number {
   return typeof value === 'number' && Number.isInteger(value) && value >= min ? value : fallback;
 }
 
-const MAX_HEARTS = 5;
+export const MAX_HEARTS = 5;
 export const XP_PER_QUESTION = 10;
-const LEVEL_UP_XP = 100;
+export const LEVEL_UP_XP = 100;
 const FAST_ANSWER_XP_BONUS = 5;
 const FAST_ANSWER_THRESHOLD_SECONDS = 10;
 export const TIMER_DURATION_SECONDS = 30;
