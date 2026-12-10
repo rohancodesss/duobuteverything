@@ -62,6 +62,7 @@ Type a topic, hit **"Generate Quiz"**, and start learning!
 | **Timed Mode** | Optional 30s per question; running out costs a heart, answering within 10s earns +5 bonus XP; the clock pauses while the window is minimized or hidden |
 | **Results Screen** | Score and XP earned at the end of each quiz, a review of every missed question with its correct answer and explanation, a **Practice missed questions** button to drill just those, and a Retry button to replay the whole quiz (options reshuffled) |
 | **Cancelable Generation** | Typo'd the topic? Hit **Cancel** (or `Esc`) on the loading screen to stop the request to Ollama |
+| **Recent Topics** | Your last 5 topics that produced a quiz appear as chips under the topic box; click one to fill it back in. Saved in localStorage |
 | **Sound Feedback** | Correct/incorrect tones via the Web Audio API, with a mute toggle in the top bar |
 | **Keyboard Friendly** | Answer and advance without touching the mouse (see below) |
 | **Duolingo UI** | Playful colors, heavy borders, spring animations |
