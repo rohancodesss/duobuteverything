@@ -12,19 +12,3 @@ export interface Quiz {
 }
 
 export type ViewState = 'dashboard' | 'quiz' | 'results' | 'refill';
-
-export interface GameState {
-  currentTopic: string;
-  currentQuestionIndex: number;
-  questions: Question[];
-  hearts: number;
-  xp: number;
-  level: number;
-  streak: number;
-  lastActiveDate: string;
-  view: ViewState;
-  isGenerating: boolean;
-  quizResult: 'idle' | 'correct' | 'incorrect';
-  selectedAnswer: number | null;
-  showConfetti: boolean;
-}
