@@ -17,8 +17,38 @@ import { CiTimer } from 'react-icons/ci';
 // slowing generation on small local models; a topic is a few words.
 const MAX_TOPIC_LENGTH = 120;
 
+// Recently quizzed topics, newest first, so a favourite topic is one click
+// away instead of being retyped every session.
+const RECENT_TOPICS_KEY = 'duo_recent_topics';
+const MAX_RECENT_TOPICS = 5;
+
+function loadRecentTopics(): string[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(RECENT_TOPICS_KEY) ?? '[]');
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((t): t is string => typeof t === 'string' && t.trim() !== '')
+      .map((t) => t.trim().slice(0, MAX_TOPIC_LENGTH))
+      // Hand-edited storage could repeat a topic, which would also duplicate React keys.
+      .filter((t, i, all) => all.findIndex((o) => o.toLowerCase() === t.toLowerCase()) === i)
+      .slice(0, MAX_RECENT_TOPICS);
+  } catch {
+    return [];
+  }
+}
+
+function addRecentTopic(topics: string[], topic: string): string[] {
+  const key = topic.toLowerCase();
+  const next = [topic, ...topics.filter((t) => t.toLowerCase() !== key)].slice(0, MAX_RECENT_TOPICS);
+  try {
+    localStorage.setItem(RECENT_TOPICS_KEY, JSON.stringify(next));
+  } catch { /* noop: still shown for this session */ }
+  return next;
+}
+
 export default function Dashboard() {
   const [topicInput, setTopicInput] = useState('');
+  const [recentTopics, setRecentTopics] = useState<string[]>(loadRecentTopics);
   const [ollamaStatus, setOllamaStatus] = useState<'checking' | 'online' | 'offline'>('checking');
   const [statusMsg, setStatusMsg] = useState('');
   const [isSettingUp, setIsSettingUp] = useState(false);
@@ -140,6 +170,8 @@ export default function Dashboard() {
         setGenerating(false);
         return;
       }
+      // Only remember topics that produced a quiz, not typos that failed.
+      setRecentTopics((prev) => addRecentTopic(prev, topic));
       setQuestions(parsed.questions);
       setGenerating(false);
       setStatusMsg('');
@@ -250,6 +282,27 @@ export default function Dashboard() {
           placeholder="e.g. Advanced Git, Baking Science, Roman History..."
           className="w-full px-4 py-3 text-lg border-2 border-duo-border rounded-xl focus:border-duo-green focus:outline-none transition-colors bg-gray-50"
         />
+        {recentTopics.length > 0 && (
+          <div className="mt-3">
+            <p id="recent-topics-label" className="text-xs font-bold text-duo-text-light mb-1">
+              RECENT
+            </p>
+            <ul aria-labelledby="recent-topics-label" className="flex flex-wrap gap-2">
+              {recentTopics.map((t) => (
+                <li key={t}>
+                  <button
+                    type="button"
+                    onClick={() => setTopicInput(t)}
+                    title={t}
+                    className="max-w-[14rem] truncate text-sm font-semibold text-duo-text bg-gray-100 hover:bg-gray-200 border border-duo-border rounded-full px-3 py-1 transition-colors"
+                  >
+                    {t}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         <button
           onClick={handleGenerate}
           disabled={!topicInput.trim() || ollamaStatus === 'offline' || isSettingUp}
