@@ -57,6 +57,7 @@ function removeRecentTopic(topics: string[], topic: string): string[] {
 
 export default function Dashboard() {
   const [topicInput, setTopicInput] = useState('');
+  const topicInputRef = useRef<HTMLInputElement>(null);
   const [recentTopics, setRecentTopics] = useState<string[]>(loadRecentTopics);
   const [ollamaStatus, setOllamaStatus] = useState<'checking' | 'online' | 'offline'>('checking');
   const [statusMsg, setStatusMsg] = useState('');
@@ -281,6 +282,7 @@ export default function Dashboard() {
         </label>
         <input
           id="topic-input"
+          ref={topicInputRef}
           type="text"
           value={topicInput}
           maxLength={MAX_TOPIC_LENGTH}
@@ -304,7 +306,12 @@ export default function Dashboard() {
                 >
                   <button
                     type="button"
-                    onClick={() => setTopicInput(t)}
+                    onClick={() => {
+                      setTopicInput(t);
+                      // Focus stayed on the chip, so Enter refilled the box
+                      // instead of generating the quiz.
+                      topicInputRef.current?.focus();
+                    }}
                     title={t}
                     className="max-w-[14rem] truncate text-sm font-semibold text-duo-text pl-3 pr-1 py-1"
                   >
@@ -312,7 +319,12 @@ export default function Dashboard() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setRecentTopics((prev) => removeRecentTopic(prev, t))}
+                    onClick={() => {
+                      setRecentTopics((prev) => removeRecentTopic(prev, t));
+                      // The focused × is about to unmount; without this, keyboard
+                      // focus falls back to the top of the page.
+                      topicInputRef.current?.focus();
+                    }}
                     aria-label={`Remove ${t} from recent topics`}
                     title="Remove"
                     className="text-duo-text-light hover:text-duo-red rounded-full p-1 mr-1"
