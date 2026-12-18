@@ -37,13 +37,22 @@ function loadRecentTopics(): string[] {
   }
 }
 
+function saveRecentTopics(topics: string[]): string[] {
+  try {
+    localStorage.setItem(RECENT_TOPICS_KEY, JSON.stringify(topics));
+  } catch { /* noop: still shown for this session */ }
+  return topics;
+}
+
 function addRecentTopic(topics: string[], topic: string): string[] {
   const key = topic.toLowerCase();
-  const next = [topic, ...topics.filter((t) => t.toLowerCase() !== key)].slice(0, MAX_RECENT_TOPICS);
-  try {
-    localStorage.setItem(RECENT_TOPICS_KEY, JSON.stringify(next));
-  } catch { /* noop: still shown for this session */ }
-  return next;
+  return saveRecentTopics([topic, ...topics.filter((t) => t.toLowerCase() !== key)].slice(0, MAX_RECENT_TOPICS));
+}
+
+// A typo'd or one-off topic would otherwise sit in the list until five newer
+// topics pushed it out.
+function removeRecentTopic(topics: string[], topic: string): string[] {
+  return saveRecentTopics(topics.filter((t) => t !== topic));
 }
 
 export default function Dashboard() {
@@ -289,14 +298,26 @@ export default function Dashboard() {
             </p>
             <ul aria-labelledby="recent-topics-label" className="flex flex-wrap gap-2">
               {recentTopics.map((t) => (
-                <li key={t}>
+                <li
+                  key={t}
+                  className="flex items-center bg-gray-100 border border-duo-border rounded-full transition-colors hover:bg-gray-200"
+                >
                   <button
                     type="button"
                     onClick={() => setTopicInput(t)}
                     title={t}
-                    className="max-w-[14rem] truncate text-sm font-semibold text-duo-text bg-gray-100 hover:bg-gray-200 border border-duo-border rounded-full px-3 py-1 transition-colors"
+                    className="max-w-[14rem] truncate text-sm font-semibold text-duo-text pl-3 pr-1 py-1"
                   >
                     {t}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRecentTopics((prev) => removeRecentTopic(prev, t))}
+                    aria-label={`Remove ${t} from recent topics`}
+                    title="Remove"
+                    className="text-duo-text-light hover:text-duo-red rounded-full p-1 mr-1"
+                  >
+                    <FiX aria-hidden="true" className="text-xs" />
                   </button>
                 </li>
               ))}
