@@ -13,6 +13,7 @@
     "build:win": "npm run build && electron-builder build --win",
     "build:linux": "npm run build && electron-builder build --linux",
     "lint": "oxlint",
+    "test": "node --test \"tests/*.test.ts\"",
     "preview": "vite preview",
     "release": "npm run build && electron-builder build --mac --win --linux --publish always"
   },

@@ -99,6 +99,14 @@ src/
   App.tsx              # Root component with view routing
 ```
 
+## 🧪 Tests
+
+```bash
+npm test
+```
+
+Runs the unit tests in `tests/` with Node's built-in test runner (Node 22.18 or newer, which runs TypeScript directly).
+
 ## 🧠 On-Device AI Architecture
 
 The `ollama.ts` module handles:
