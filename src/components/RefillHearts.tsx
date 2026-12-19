@@ -4,6 +4,7 @@ import { useGameStore, MAX_HEARTS } from '../store/gameStore';
 
 export default function RefillHearts() {
   const refillHearts = useGameStore((s) => s.refillHearts);
+  const hasQuiz = useGameStore((s) => s.questions.length > 0);
 
   return (
     <div className="min-h-screen bg-duo-bg flex items-center justify-center px-4">
@@ -36,7 +37,9 @@ export default function RefillHearts() {
         </button>
 
         <p className="mt-4 text-xs text-duo-text-light">
-          Hearts refill to full. Keep practicing to improve!
+          {hasQuiz
+            ? 'Hearts refill to full and your quiz continues where you left off.'
+            : 'Hearts refill to full. Keep practicing to improve!'}
         </p>
       </motion.div>
     </div>

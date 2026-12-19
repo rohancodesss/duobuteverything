@@ -300,7 +300,11 @@ export const useGameStore = create<GameStore>((set, get) => ({
   },
 
   refillHearts: () => {
-    set({ hearts: MAX_HEARTS, view: 'dashboard' });
+    // Losing the last heart mid-quiz used to throw the quiz away, though it can
+    // take minutes to generate. Return to the question just answered, so its
+    // feedback (which the refill screen covered) can be read before moving on.
+    // After a restart there is no quiz to return to.
+    set({ hearts: MAX_HEARTS, view: get().questions.length > 0 ? 'quiz' : 'dashboard' });
     saveToStorage(get());
   },
 
