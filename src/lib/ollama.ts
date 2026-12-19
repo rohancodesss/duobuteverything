@@ -204,8 +204,17 @@ function stripOptionLabels(options: string[]): string[] {
 // keep their order. Letters are matched in capitals to skip ordinary "a or b".
 const POSITION_DEPENDENT = [/\bof the above\b/i, /\b[A-D](?:\s*,\s*[A-D])*,?\s*(?:and|or|nor|&)\s*[A-D]\b/];
 
-export function shuffleOptions(options: string[], correctAnswer: number): { options: string[]; correctAnswer: number } {
+// Explanations can point at positions too: after a shuffle, "Option B is
+// correct because..." would name a different option than the highlighted one.
+const EXPLANATION_NAMES_OPTION = /\b(?:[Oo]ption|[Aa]nswer|[Cc]hoice)s?\s*(?:is\s*)?:?\s*(?:\([A-D]\)|[A-D]\b)/;
+
+export function shuffleOptions(
+  options: string[],
+  correctAnswer: number,
+  explanation = '',
+): { options: string[]; correctAnswer: number } {
   if (options.some((o) => POSITION_DEPENDENT.some((re) => re.test(o)))) return { options, correctAnswer };
+  if (EXPLANATION_NAMES_OPTION.test(explanation)) return { options, correctAnswer };
   const order = options.map((_, i) => i);
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -279,11 +288,12 @@ function normalizeQuestion(raw: unknown): Omit<Question, 'id'> | null {
   if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) return null;
   const correctAnswer = resolveCorrectAnswer(pickField(q, 'correctAnswer'), options);
   if (correctAnswer === null) return null;
-  const explanation = pickField(q, 'explanation');
+  const rawExplanation = pickField(q, 'explanation');
+  const explanation = typeof rawExplanation === 'string' ? rawExplanation.trim() : '';
   return {
     question: questionText.trim(),
-    ...shuffleOptions(options, correctAnswer),
-    explanation: typeof explanation === 'string' ? explanation.trim() : '',
+    ...shuffleOptions(options, correctAnswer, explanation),
+    explanation,
   };
 }
 

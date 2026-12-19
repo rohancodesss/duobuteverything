@@ -24,7 +24,7 @@ export default function QuizResults() {
   // Replays the same questions without another (slow) round trip to Ollama.
   // Options are reshuffled so a retry tests the answers, not their positions.
   const replay = (subset: typeof questions) => {
-    setQuestions(subset.map((q) => ({ ...q, ...shuffleOptions(q.options, q.correctAnswer) })));
+    setQuestions(subset.map((q) => ({ ...q, ...shuffleOptions(q.options, q.correctAnswer, q.explanation) })));
     setView('quiz');
   };
   const retryQuiz = () => replay(questions);
