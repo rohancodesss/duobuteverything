@@ -134,12 +134,18 @@ test('shuffling moves the correct index along with its option', () => {
 });
 
 test('options that refer to other options are never reordered', () => {
-  for (const last of ['All of the above', 'Both A and B']) {
+  for (const last of ['All of the above', 'All the above', 'None of these', 'All of them.', 'None of the other options', 'Both A and B']) {
     const options = ['Paris', 'Rome', 'Berlin', last];
     for (let i = 0; i < 50; i++) {
       assert.deepEqual(shuffleOptions(options, 3), { options, correctAnswer: 3 });
     }
   }
+});
+
+test('still shuffles options that merely start like "None of these"', () => {
+  const options = ['None of these rivers flow north', 'Rome', 'Berlin', 'Madrid'];
+  const firsts = new Set(Array.from({ length: 200 }, () => shuffleOptions(options, 2).options[0]));
+  assert.ok(firsts.size > 1);
 });
 
 test('keeps the order when the explanation names an option by letter', () => {

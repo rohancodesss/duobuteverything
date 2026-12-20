@@ -202,7 +202,13 @@ function stripOptionLabels(options: string[]): string[] {
 // along with its option. "All/None of the above" only makes sense where the
 // model put it, and "Both A and B" points at positions, so those questions
 // keep their order. Letters are matched in capitals to skip ordinary "a or b".
-const POSITION_DEPENDENT = [/\bof the above\b/i, /\b[A-D](?:\s*,\s*[A-D])*,?\s*(?:and|or|nor|&)\s*[A-D]\b/];
+// "All of these" and "All the above" are the same thing in other words, but only
+// as the whole option: "None of these rivers flow north" is ordinary text.
+const POSITION_DEPENDENT = [
+  /\bof the above\b/i,
+  /^(?:all|both|none|neither|any)(?: of)? (?:the above|these|them|the (?:other )?(?:options|answers|choices))[.!]?$/i,
+  /\b[A-D](?:\s*,\s*[A-D])*,?\s*(?:and|or|nor|&)\s*[A-D]\b/,
+];
 
 // Explanations can point at positions too: after a shuffle, "Option B is
 // correct because..." would name a different option than the highlighted one.
