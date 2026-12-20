@@ -82,6 +82,20 @@ test('removes duplicate questions and renumbers the rest', () => {
   assert.equal(quiz?.questions[1].question, 'Which city hosts the Bundestag?');
 });
 
+test('strips question numbering in every style models use', () => {
+  for (const prefix of ['1. ', '2) ', '3: ', '4 - ', '5- ', 'Q6: ', 'q7 - ', 'Question 8) ']) {
+    const quiz = parse([makeQuestion({ question: `${prefix}What is the capital of Germany?` })]);
+    assert.equal(quiz?.questions[0].question, 'What is the capital of Germany?', prefix);
+  }
+});
+
+test('keeps leading numbers that belong to the question', () => {
+  const questions = ['12 - 5 = ?', '9 - 5 = ?', '10 - x = 4. What is x?', '3 : 4 is the same ratio as?', '3.14 is roughly which constant?'];
+  const quiz = parse(questions.map((question) => makeQuestion({ question })));
+  assert.deepEqual(quiz?.questions.map((q) => q.question), questions);
+  assert.equal(parse([makeQuestion({ question: '1. 12 - 5 = ?' })])?.questions[0].question, '12 - 5 = ?');
+});
+
 test('finds the quiz inside code fences, bare arrays and other wrappers', () => {
   const q = makeQuestion();
   const replies = [

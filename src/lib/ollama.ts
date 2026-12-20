@@ -269,8 +269,12 @@ function pickField(q: Record<string, unknown>, field: keyof typeof FIELD_ALIASES
 // stops the duplicate check from spotting the same question under a new number.
 function stripQuestionNumber(text: string): string {
   // Require whitespace after the delimiter so "3.14 is roughly..." is kept.
-  const stripped = text.replace(/^\s*(?:question\s*|q)?\d{1,2}\s*[).:-]\s+/i, '').trim();
-  return stripped || text.trim();
+  const stripped = text.replace(/^\s*(?:question\s*|q)\d{1,2}\s*[).:-]\s+/i, '').trim();
+  if (stripped && stripped !== text.trim()) return stripped;
+  // Without a "Q" in front, "12 - 5 = ?" is subtraction and "3 : 4 equals..."
+  // a ratio, so a dash only counts as numbering before a capitalized word, and
+  // a colon only when it directly follows the number.
+  return text.replace(/^\s*\d{1,2}(?:\s*[).]\s+|:\s+|\s*-\s+(?=[A-Z][a-z]))/, '').trim() || text.trim();
 }
 
 function normalizeQuestion(raw: unknown): Omit<Question, 'id'> | null {
