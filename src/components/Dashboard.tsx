@@ -145,7 +145,7 @@ export default function Dashboard() {
     // while generation then failed with "model not found".
     const hasModel = models.includes(DEFAULT_MODEL);
     if (!hasModel) {
-      setStatusMsg(`Downloading ${DEFAULT_MODEL} (~650MB)... This may take a few minutes.`);
+      setStatusMsg(`Downloading ${DEFAULT_MODEL} (~1.3GB)... This may take a few minutes.`);
       try {
         await pullModel();
         setStatusMsg('Model downloaded successfully!');
