@@ -62,6 +62,8 @@ export default function Dashboard() {
   const [ollamaStatus, setOllamaStatus] = useState<'checking' | 'online' | 'offline'>('checking');
   const [statusMsg, setStatusMsg] = useState('');
   const [isSettingUp, setIsSettingUp] = useState(false);
+  // Percentage of the model downloaded, or null when no download is running.
+  const [downloadPercent, setDownloadPercent] = useState<number | null>(null);
   const toggleTimer = useGameStore((s) => s.toggleTimer);
   const isTimed = useGameStore((s) => s.isTimed);
 
@@ -118,6 +120,7 @@ export default function Dashboard() {
       await runSetup();
     } finally {
       setIsSettingUp(false);
+      setDownloadPercent(null);
     }
   };
 
@@ -147,7 +150,7 @@ export default function Dashboard() {
     if (!hasModel) {
       setStatusMsg(`Downloading ${DEFAULT_MODEL} (~1.3GB)... This may take a few minutes.`);
       try {
-        await pullModel();
+        await pullModel(DEFAULT_MODEL, setDownloadPercent);
         setStatusMsg('Model downloaded successfully!');
       } catch (err) {
         setStatusMsg(err instanceof Error ? err.message : 'Failed to download model. Check Ollama logs.');
@@ -380,6 +383,25 @@ export default function Dashboard() {
         <p role="status" aria-live="polite" className={statusMsg ? 'mt-2 text-sm text-duo-text-light bg-gray-50 rounded-lg p-2' : 'sr-only'}>
           {statusMsg}
         </p>
+        {/* Outside the live region: announcing every percent would be constant noise. */}
+        {downloadPercent !== null && (
+          <div className="mt-2 flex items-center gap-2">
+            <div
+              role="progressbar"
+              aria-label="Model download"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={downloadPercent}
+              className="flex-1 h-2 bg-gray-200 rounded-full overflow-hidden"
+            >
+              <div
+                className="h-full bg-duo-blue rounded-full transition-[width] duration-300"
+                style={{ width: `${downloadPercent}%` }}
+              />
+            </div>
+            <span aria-hidden="true" className="text-xs font-bold text-duo-text-light">{downloadPercent}%</span>
+          </div>
+        )}
       </motion.div>
     </div>
   );

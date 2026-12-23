@@ -2,7 +2,7 @@ import type { Question, Quiz } from '../types';
 
 const OLLAMA_BASE = 'http://localhost:11434';
 export const DEFAULT_MODEL = 'llama3.2:1b';
-const PULL_TIMEOUT = 300_000;
+const PULL_STALL_TIMEOUT = 120_000;
 const GENERATE_TIMEOUT = 120_000;
 
 export async function checkOllama(): Promise<boolean> {
@@ -21,22 +21,108 @@ export async function listModels(): Promise<string[]> {
   return (data.models ?? []).map((m: { name: string }) => m.name);
 }
 
-export async function pullModel(model: string = DEFAULT_MODEL): Promise<void> {
-  let res: Response;
+// Downloads a model, reporting whole percentages as they change. The pull is
+// streamed so the timeout can apply to silence rather than to the whole
+// download: a fixed limit cut off slow connections that were still progressing.
+export async function pullModel(
+  model: string = DEFAULT_MODEL,
+  onProgress?: (percent: number) => void,
+  stallTimeout: number = PULL_STALL_TIMEOUT,
+): Promise<void> {
+  const controller = new AbortController();
+  let stallTimer: ReturnType<typeof setTimeout> | undefined;
+  const resetStallTimer = () => {
+    clearTimeout(stallTimer);
+    stallTimer = setTimeout(() => controller.abort(), stallTimeout);
+  };
+  resetStallTimer();
   try {
-    res = await fetch(`${OLLAMA_BASE}/api/pull`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: model, stream: false }),
-      signal: AbortSignal.timeout(PULL_TIMEOUT),
-    });
-  } catch (err) {
-    if (err instanceof DOMException && err.name === 'TimeoutError') {
-      throw new Error(`Download took longer than ${PULL_TIMEOUT / 60_000} minutes. Run "ollama pull ${model}" in a terminal instead.`);
+    let res: Response;
+    try {
+      res = await fetch(`${OLLAMA_BASE}/api/pull`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: model, stream: true }),
+        signal: controller.signal,
+      });
+    } catch {
+      throw new Error('Could not reach Ollama. Make sure it is running (ollama serve).');
     }
-    throw new Error('Could not reach Ollama. Make sure it is running (ollama serve).');
+    if (!res.ok) throw new Error(`Failed to pull model: ${await describeFailure(res)}`);
+    await readPullStream(res, resetStallTimer, onProgress);
+  } catch (err) {
+    if (controller.signal.aborted) {
+      throw new Error(`The download stalled. Check your connection and try again, or run "ollama pull ${model}" in a terminal.`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(stallTimer);
   }
-  if (!res.ok) throw new Error(`Failed to pull model: ${await describeFailure(res)}`);
+}
+
+// Ollama streams one JSON object per line: byte counts for each layer, then
+// {"status": "success"}. Failures can arrive as {"error": "..."} under HTTP 200.
+async function readPullStream(
+  res: Response,
+  onActivity: () => void,
+  onProgress?: (percent: number) => void,
+): Promise<void> {
+  const layers = new Map<string, { total: number; completed: number }>();
+  let succeeded = false;
+  let lastPercent = -1;
+
+  const handleLine = (line: string) => {
+    if (!line.trim()) return;
+    let event: { status?: unknown; error?: unknown; digest?: unknown; total?: unknown; completed?: unknown } | null;
+    try {
+      event = JSON.parse(line);
+    } catch {
+      return;
+    }
+    if (!event || typeof event !== 'object') return;
+    if (typeof event.error === 'string') throw new Error(`Failed to pull model: ${event.error}`);
+    if (event.status === 'success') succeeded = true;
+    if (typeof event.digest !== 'string' || typeof event.total !== 'number' || event.total <= 0) return;
+    layers.set(event.digest, {
+      total: event.total,
+      completed: typeof event.completed === 'number' ? event.completed : 0,
+    });
+    let total = 0;
+    let completed = 0;
+    for (const layer of layers.values()) {
+      total += layer.total;
+      completed += layer.completed;
+    }
+    const percent = Math.min(100, Math.floor((completed / total) * 100));
+    // A newly announced layer raises the total; never move the bar backwards.
+    if (percent > lastPercent) {
+      lastPercent = percent;
+      onProgress?.(percent);
+    }
+  };
+
+  const reader = res.body?.getReader();
+  if (reader) {
+    const decoder = new TextDecoder();
+    let buffer = '';
+    for (;;) {
+      let chunk: Awaited<ReturnType<typeof reader.read>>;
+      try {
+        chunk = await reader.read();
+      } catch {
+        // The connection dropped, or the stall timer aborted it.
+        break;
+      }
+      if (chunk.done) break;
+      onActivity();
+      buffer += decoder.decode(chunk.value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      lines.forEach(handleLine);
+    }
+    handleLine(buffer);
+  }
+  if (!succeeded) throw new Error('The download was interrupted. Try again to pick up where it left off.');
 }
 
 // Ollama reports failures as `{ "error": "..." }` (e.g. "model 'x' not found"),

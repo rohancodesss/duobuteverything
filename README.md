@@ -45,7 +45,7 @@ npm run dev
 ```
 
 ### 3. Pull the local model
-Open `http://localhost:5173` and click **"Setup local model"** to download `llama3.2:1b` (~1.3GB, one-time).
+Open `http://localhost:5173` and click **"Setup local model"** to download `llama3.2:1b` (~1.3GB, one-time). A progress bar tracks the download.
 
 ### 4. Learn anything
 Type a topic, hit **"Generate Quiz"**, and start learning!
