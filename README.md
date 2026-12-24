@@ -66,6 +66,7 @@ Type a topic, hit **"Generate Quiz"**, and start learning!
 | **Sound Feedback** | Correct/incorrect tones via the Web Audio API, with a mute toggle in the top bar |
 | **Keyboard Friendly** | Answer and advance without touching the mouse (see below) |
 | **Duolingo UI** | Playful colors, heavy borders, spring animations |
+| **Reduced Motion** | Sliding, spinning and confetti effects are turned off when your system is set to reduce motion |
 
 ## ⌨️ Keyboard Shortcuts
 

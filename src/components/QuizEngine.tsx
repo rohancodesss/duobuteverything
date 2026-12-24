@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { FiArrowRight, FiRotateCcw, FiCheck, FiX } from 'react-icons/fi';
 import { useGameStore, XP_PER_QUESTION } from '../store/gameStore';
 import ConfettiExplosion from 'react-confetti-explosion';
@@ -23,6 +23,9 @@ export default function QuizEngine() {
   const isTimed = useGameStore((s)=>s.isTimed)
   const timeLeft = useGameStore((s)=>s.timeLeft)
   const setTimeLeft = useGameStore((s)=>s.setTimeLeft)
+
+  // The confetti isn't a framer-motion animation, so MotionConfig can't calm it.
+  const reduceMotion = useReducedMotion();
 
   const question = questions[currentIndex];
   const isLast = currentIndex === questions.length - 1;
@@ -293,7 +296,7 @@ export default function QuizEngine() {
         </button>
       </div>
 
-      {showConfetti && (
+      {showConfetti && !reduceMotion && (
         <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
           <ConfettiExplosion
             force={0.8}
