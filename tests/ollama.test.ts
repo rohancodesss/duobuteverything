@@ -45,6 +45,15 @@ test('reads the correct answer in every format models use', () => {
   }
 });
 
+test('reads an answer with a lead-in before the option text', () => {
+  for (const correctAnswer of ['Answer: Berlin', 'The correct answer is Berlin', 'The answer is C', 'Option C: Berlin', 'Answer: (C) Berlin']) {
+    assert.equal(answerText([makeQuestion({ correctAnswer })]), 'Berlin', correctAnswer);
+  }
+  // Still ambiguous or contradictory, so still dropped.
+  assert.equal(parse([makeQuestion({ correctAnswer: 'Option B: Berlin' })]), null);
+  assert.equal(parse([makeQuestion({ options: [2, 4, 6, 8], correctAnswer: 'Option 2' })]), null);
+});
+
 test('reads a numeric answer as the option value when it is not an index', () => {
   assert.equal(answerText([makeQuestion({ options: [2, 4, 6, 8], correctAnswer: 8 })]), '8');
 });

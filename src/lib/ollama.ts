@@ -259,12 +259,18 @@ function resolveCorrectAnswer(raw: unknown, options: string[]): number | null {
   const idx = options.findIndex((o) => o.toLowerCase() === answer.toLowerCase());
   if (idx >= 0) return idx;
   // Models also spell the letter out: "Option C", "Answer: b", "Choice (D)".
-  const bareLetter = answer.replace(/^(?:option|answer|choice)\s*[:#-]?\s*/i, '');
-  const letter = bareLetter.match(/^(?:\(([A-Da-d])\)|([A-Da-d])[).:]?)$/);
+  const bareAnswer = answer.replace(/^(?:the\s+)?(?:correct\s+)?(?:option|answer|choice)\s*(?:is\b)?\s*[:#-]?\s*/i, '');
+  const letter = bareAnswer.match(/^(?:\(([A-Da-d])\)|([A-Da-d])[).:]?)$/);
   if (letter) return (letter[1] ?? letter[2]).toUpperCase().charCodeAt(0) - 65;
+  // The same lead-in can come before the option's text: "Answer: Paris". A
+  // number is left out, since "Option 2" could be a position or a value.
+  if (!/^\d+$/.test(bareAnswer)) {
+    const byText = options.findIndex((o) => o.toLowerCase() === bareAnswer.toLowerCase());
+    if (byText >= 0) return byText;
+  }
   // Only trust a "letter + text" answer when both halves agree, so a
   // contradictory "B) Paris" (Paris being C) drops the question instead.
-  const labelled = answer.match(OPTION_LABEL);
+  const labelled = bareAnswer.match(OPTION_LABEL);
   if (labelled) {
     const letterIdx = (labelled[1] ?? labelled[2]).toUpperCase().charCodeAt(0) - 65;
     if (options[letterIdx]?.toLowerCase() === labelled[3].trim().toLowerCase()) return letterIdx;
