@@ -90,6 +90,20 @@ test('a correct answer earns XP; a wrong one costs a heart and no XP', () => {
   assert.deepEqual(store().missedQuestions, [{ index: 1, selected: 2 }]);
 });
 
+test('a double-click on Next does not skip an unanswered question', () => {
+  store().setQuestions(QUESTIONS);
+  store().setView('quiz');
+  store().answerQuestion(0);
+  store().nextQuestion();
+  store().nextQuestion();
+  assert.equal(store().currentQuestionIndex, 1);
+
+  // A late click after quitting must not open an empty results screen either.
+  store().resetQuiz();
+  store().nextQuestion();
+  assert.equal(store().view, 'dashboard');
+});
+
 test('timed mode adds the fast-answer bonus only for quick answers', () => {
   useGameStore.setState({ isTimed: true });
   store().setQuestions(QUESTIONS);

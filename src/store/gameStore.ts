@@ -246,6 +246,9 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   nextQuestion: () => {
     const state = get();
+    // The Next button stays clickable while it fades out, so a double-click
+    // would otherwise advance twice and skip a question unanswered.
+    if (state.quizResult === 'idle') return;
     const nextIdx = state.currentQuestionIndex + 1;
     if (nextIdx >= state.questions.length) {
       // Keep questions/score around for the results screen; resetQuiz clears them.
