@@ -345,6 +345,20 @@ function readOptionText(o: unknown): string {
   return '';
 }
 
+// Models that wrap options in objects may flag the right one there instead of
+// giving a separate answer: {"text": "Paris", "isCorrect": true}. Returns its
+// index, or undefined unless exactly one option is flagged.
+const CORRECT_FLAGS = ['isCorrect', 'is_correct', 'correct'];
+
+function findFlaggedOption(rawOptions: unknown[]): number | undefined {
+  const flagged = rawOptions.flatMap((o, i) => {
+    if (!o || typeof o !== 'object') return [];
+    const option = o as Record<string, unknown>;
+    return CORRECT_FLAGS.some((key) => option[key] === true || option[key] === 'true') ? [i] : [];
+  });
+  return flagged.length === 1 ? flagged[0] : undefined;
+}
+
 // Small models don't always reuse the exact field names from the prompt's
 // example: "choices" for options, "answer" or "correct_answer" for
 // correctAnswer, and so on. Take the first alias the question actually has.
@@ -426,7 +440,7 @@ function normalizeQuestion(raw: unknown, oneBased = false): Omit<Question, 'id'>
   const correctAnswer =
     position !== null && !options.includes(String(position))
       ? resolveCorrectAnswer(position - 1, options)
-      : resolveCorrectAnswer(rawAnswer, options);
+      : resolveCorrectAnswer(rawAnswer ?? findFlaggedOption(rawOptions), options);
   if (correctAnswer === null) return null;
   const rawExplanation = pickField(q, 'explanation');
   const explanation = typeof rawExplanation === 'string' ? rawExplanation.trim() : '';

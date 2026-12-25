@@ -101,6 +101,18 @@ test('accepts labelled, letter-keyed and object-wrapped options', () => {
   }
 });
 
+test('reads the answer from a flag on the option itself', () => {
+  const flag = (key: string, value: unknown, ...correct: string[]) =>
+    CITIES.map((text) => ({ text, [key]: correct.includes(text) ? value : false }));
+  for (const options of [flag('isCorrect', true, 'Berlin'), flag('is_correct', 'true', 'Berlin'), flag('correct', true, 'Berlin')]) {
+    assert.equal(answerText([makeQuestion({ options, correctAnswer: undefined })]), 'Berlin', JSON.stringify(options));
+  }
+  // No flag, or several, doesn't say which option is right.
+  for (const options of [flag('isCorrect', true), flag('isCorrect', true, 'Berlin', 'Rome')]) {
+    assert.equal(parse([makeQuestion({ options, correctAnswer: undefined })]), null, JSON.stringify(options));
+  }
+});
+
 test('removes duplicate questions and renumbers the rest', () => {
   const quiz = parse([
     makeQuestion(),
