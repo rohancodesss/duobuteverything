@@ -58,6 +58,26 @@ test('reads a numeric answer as the option value when it is not an index', () =>
   assert.equal(answerText([makeQuestion({ options: [2, 4, 6, 8], correctAnswer: 8 })]), '8');
 });
 
+// The text of each question's correct answer, for quizzes given as answer values.
+function answerTexts(answers: unknown[], options: unknown = CITIES) {
+  const quiz = parse(answers.map((correctAnswer, i) => makeQuestion({ question: `Which city is number ${i}?`, options, correctAnswer })));
+  return quiz?.questions.map((q) => q.options[q.correctAnswer]);
+}
+
+test('reads a quiz that counts its options from 1', () => {
+  assert.deepEqual(answerTexts([1, 4, 2, 3]), ['Paris', 'Madrid', 'Rome', 'Berlin']);
+  assert.deepEqual(answerTexts(['1', [4], 2, 'C']), ['Paris', 'Madrid', 'Rome', 'Berlin']);
+});
+
+test('keeps reading answers from 0 unless the whole quiz counts from 1', () => {
+  // A 0 or a 5 rules it out, and so does having no 4; stray numbers are dropped.
+  assert.deepEqual(answerTexts([0, 1, 4, 2]), ['Paris', 'Rome', 'Berlin']);
+  assert.deepEqual(answerTexts([1, 4, 5, 2]), ['Rome', 'Berlin']);
+  assert.deepEqual(answerTexts([1, 2, 3]), ['Rome', 'Berlin', 'Madrid']);
+  // Here 4 is the answer's value, not a position.
+  assert.deepEqual(answerTexts([4, 4, 4], [2, 4, 6, 8]), ['4', '4', '4']);
+});
+
 test('drops questions whose answer is missing, out of range or contradictory', () => {
   for (const correctAnswer of [undefined, null, -1, 4, 1.5, 'E', 'B) Berlin', [0, 2]]) {
     assert.equal(parse([makeQuestion({ correctAnswer })]), null, JSON.stringify(correctAnswer));

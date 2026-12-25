@@ -375,7 +375,40 @@ function stripQuestionNumber(text: string): string {
   return text.replace(/^\s*\d{1,2}(?:\s*[).]\s+|:\s+|\s*-\s+(?=[A-Z][a-z]))/, '').trim() || text.trim();
 }
 
-function normalizeQuestion(raw: unknown): Omit<Question, 'id'> | null {
+// A plain number used as the answer (2, "2" or [2]), or null for any other form.
+function readAnswerNumber(raw: unknown): number | null {
+  const value = Array.isArray(raw) && raw.length === 1 ? raw[0] : raw;
+  if (typeof value === 'number') return Number.isInteger(value) ? value : null;
+  return typeof value === 'string' && /^\s*\d+\s*$/.test(value) ? Number(value) : null;
+}
+
+// Some replies count the options from 1 despite the prompt. Read as 0-based,
+// a 4 is dropped and 1-3 silently mark the wrong option as correct. One question
+// can't tell the two apart, but a whole quiz can: a 4 somewhere and never a 0.
+// Numbers that match an option's text are values, not positions, so they
+// don't count, and neither does a quiz too short to show a pattern.
+const MIN_ANSWERS_TO_DETECT_BASE = 3;
+
+function usesOneBasedAnswers(rawQuestions: unknown[]): boolean {
+  const positions: number[] = [];
+  for (const raw of rawQuestions) {
+    if (!raw || typeof raw !== 'object') continue;
+    const q = raw as Record<string, unknown>;
+    const answer = readAnswerNumber(pickField(q, 'correctAnswer'));
+    if (answer === null) continue;
+    const options = readOptions(pickField(q, 'options'));
+    if (!options || options.length !== 4) continue;
+    if (stripOptionLabels(options.map(readOptionText)).includes(String(answer))) continue;
+    positions.push(answer);
+  }
+  return (
+    positions.length >= MIN_ANSWERS_TO_DETECT_BASE &&
+    positions.includes(4) &&
+    positions.every((n) => n >= 1 && n <= 4)
+  );
+}
+
+function normalizeQuestion(raw: unknown, oneBased = false): Omit<Question, 'id'> | null {
   if (!raw || typeof raw !== 'object') return null;
   const q = raw as Record<string, unknown>;
   const rawQuestion = pickField(q, 'question');
@@ -388,7 +421,12 @@ function normalizeQuestion(raw: unknown): Omit<Question, 'id'> | null {
   // Repeated options (e.g. "Paris" twice) make the question ambiguous: picking
   // the "other" copy of the right answer would be marked wrong.
   if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) return null;
-  const correctAnswer = resolveCorrectAnswer(pickField(q, 'correctAnswer'), options);
+  const rawAnswer = pickField(q, 'correctAnswer');
+  const position = oneBased ? readAnswerNumber(rawAnswer) : null;
+  const correctAnswer =
+    position !== null && !options.includes(String(position))
+      ? resolveCorrectAnswer(position - 1, options)
+      : resolveCorrectAnswer(rawAnswer, options);
   if (correctAnswer === null) return null;
   const rawExplanation = pickField(q, 'explanation');
   const explanation = typeof rawExplanation === 'string' ? rawExplanation.trim() : '';
@@ -511,10 +549,11 @@ export function parseQuizResponse(text: string): Quiz | null {
   // quiz beats failing the whole generation.
   const rawQuestions = findQuestionList(obj) ?? (normalizeQuestion(obj) ? [obj] : null);
   if (!rawQuestions) return null;
+  const oneBased = usesOneBasedAnswers(rawQuestions);
   // Small models often loop and emit the same question more than once.
   const seen = new Set<string>();
   const questions: Question[] = rawQuestions
-    .map(normalizeQuestion)
+    .map((q) => normalizeQuestion(q, oneBased))
     .filter((q): q is Omit<Question, 'id'> => q !== null)
     .filter((q) => {
       // Ignore case, spacing and trailing punctuation, so "Capital of
