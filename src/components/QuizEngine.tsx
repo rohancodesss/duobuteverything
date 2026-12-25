@@ -9,6 +9,14 @@ import Timer from './Timer';
 
 const OPTION_LABELS = ['A', 'B', 'C', 'D'];
 
+// "Next" disappears once pressed, dropping keyboard focus to the top of the
+// page and leaving screen readers silent about the new question. Focus each
+// question as it appears, so it is read out and Tab goes on to its options. One
+// answered while still sliding in keeps focus on its own "Next" button.
+function focusNewQuestion(heading: HTMLHeadingElement | null) {
+  if (heading && useGameStore.getState().quizResult === 'idle') heading.focus();
+}
+
 export default function QuizEngine() {
   const questions = useGameStore((s) => s.questions);
   const currentIndex = useGameStore((s) => s.currentQuestionIndex);
@@ -139,11 +147,13 @@ export default function QuizEngine() {
           <AnimatePresence mode="wait">
             <motion.h2
               key={currentIndex}
+              ref={focusNewQuestion}
+              tabIndex={-1}
               initial={{ opacity: 0, x: 40 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -40 }}
               transition={{ duration: 0.25 }}
-              className="text-xl font-bold text-duo-text leading-snug"
+              className="text-xl font-bold text-duo-text leading-snug focus:outline-none"
             >
               {question.question}
             </motion.h2>
