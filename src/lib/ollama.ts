@@ -304,7 +304,11 @@ const POSITION_DEPENDENT = [
 
 // Explanations can point at positions too: after a shuffle, "Option B is
 // correct because..." would name a different option than the highlighted one.
-const EXPLANATION_NAMES_OPTION = /\b(?:[Oo]ption|[Aa]nswer|[Cc]hoice)s?\s*(?:is\s*)?:?\s*(?:\([A-D]\)|[A-D]\b)/;
+// The letter can also come first, as in "B is correct" or "(C) is the answer".
+const EXPLANATION_NAMES_OPTION = [
+  /\b(?:[Oo]ption|[Aa]nswer|[Cc]hoice)s?\s*(?:is\s*)?:?\s*(?:\([A-D]\)|[A-D]\b)/,
+  /(?:\([A-D]\)|\b[A-D])\s+(?:is|are|was|were)\s+(?:the\s+)?(?:only\s+)?(?:correct|incorrect|right|wrong|true|false|answer)\b/,
+];
 
 export function shuffleOptions(
   options: string[],
@@ -312,7 +316,7 @@ export function shuffleOptions(
   explanation = '',
 ): { options: string[]; correctAnswer: number } {
   if (options.some((o) => POSITION_DEPENDENT.some((re) => re.test(o)))) return { options, correctAnswer };
-  if (EXPLANATION_NAMES_OPTION.test(explanation)) return { options, correctAnswer };
+  if (EXPLANATION_NAMES_OPTION.some((re) => re.test(explanation))) return { options, correctAnswer };
   const order = options.map((_, i) => i);
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));

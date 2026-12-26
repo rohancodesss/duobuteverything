@@ -202,7 +202,7 @@ test('still shuffles options that merely start like "None of these"', () => {
 });
 
 test('keeps the order when the explanation names an option by letter', () => {
-  for (const explanation of ['Option C is correct.', 'The answer is C.', 'Answer: (C)', 'The correct choice is C because...']) {
+  for (const explanation of ['Option C is correct.', 'The answer is C.', 'Answer: (C)', 'The correct choice is C because...', 'C is correct because...', '(C) is the right answer.', 'A, B and D are wrong.']) {
     for (let i = 0; i < 50; i++) {
       assert.deepEqual(shuffleOptions(CITIES, 2, explanation), { options: CITIES, correctAnswer: 2 }, explanation);
     }
@@ -210,7 +210,7 @@ test('keeps the order when the explanation names an option by letter', () => {
 });
 
 test('still shuffles when the explanation only mentions ordinary words', () => {
-  for (const explanation of ['The answer is a city in Germany.', 'Another option became the capital.', 'Vitamin C is unrelated.']) {
+  for (const explanation of ['The answer is a city in Germany.', 'Another option became the capital.', 'Vitamin C is unrelated.', 'Berlin is correct.']) {
     const firsts = new Set(Array.from({ length: 200 }, () => shuffleOptions(CITIES, 2, explanation).options[0]));
     assert.ok(firsts.size > 1, explanation);
   }
