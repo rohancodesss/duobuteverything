@@ -89,6 +89,15 @@ export default function Dashboard() {
     return () => window.removeEventListener('keydown', onKey);
   }, [isGenerating]);
 
+  // Cancelling or failing removes the focused Cancel button, dropping keyboard
+  // focus to the top of the page. Return to the topic box, where the topic is
+  // still filled in, so it can be corrected and resubmitted straight away.
+  const wasGenerating = useRef(false);
+  useEffect(() => {
+    if (wasGenerating.current && !isGenerating) topicInputRef.current?.focus();
+    wasGenerating.current = isGenerating;
+  }, [isGenerating]);
+
   // Leaving the dashboard (or the app reloading in dev) must not leave a
   // request running whose result would later yank the view to the quiz.
   useEffect(() => () => generationAbort.current?.abort(), []);
