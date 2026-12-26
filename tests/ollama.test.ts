@@ -90,6 +90,18 @@ test('drops questions with the wrong number of options, or repeated or blank one
   }
 });
 
+test("drops placeholder text copied from the prompt's example", () => {
+  const placeholders = ['Option A', 'Option B', 'Option C', 'Option D'];
+  const quiz = parse([
+    makeQuestion({ question: 'Question text here?' }),
+    makeQuestion({ question: 'Which river is longest?', options: placeholders }),
+    makeQuestion({ question: 'Which is labelled twice?', options: placeholders.map((o, i) => `${'ABCD'[i]}) ${o}`) }),
+    makeQuestion({ explanation: 'Brief explanation why this is correct.' }),
+  ]);
+  assert.deepEqual(quiz?.questions.map((q) => q.question), ['What is the capital of Germany?']);
+  assert.equal(quiz?.questions[0].explanation, '');
+});
+
 test('accepts labelled, letter-keyed and object-wrapped options', () => {
   const variants = [
     ['A) Paris', 'B) Rome', 'C) Berlin', 'D) Madrid'],

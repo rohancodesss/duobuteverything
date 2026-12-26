@@ -422,16 +422,27 @@ function usesOneBasedAnswers(rawQuestions: unknown[]): boolean {
   );
 }
 
+// Small models sometimes copy the prompt's example into the quiz verbatim. A
+// question whose options are literally "Option A" to "Option D" can't be
+// answered, and the example's explanation says nothing about the real question.
+const PLACEHOLDER_QUESTION = /^question text here\W*$/i;
+const PLACEHOLDER_EXPLANATION = /^brief explanation why this is correct\W*$/i;
+
+function hasPlaceholderOptions(options: string[]): boolean {
+  return options.every((o, i) => o.toLowerCase() === `option ${'abcd'[i]}`);
+}
+
 function normalizeQuestion(raw: unknown, oneBased = false): Omit<Question, 'id'> | null {
   if (!raw || typeof raw !== 'object') return null;
   const q = raw as Record<string, unknown>;
   const rawQuestion = pickField(q, 'question');
   if (typeof rawQuestion !== 'string' || !rawQuestion.trim()) return null;
   const questionText = stripQuestionNumber(rawQuestion);
+  if (PLACEHOLDER_QUESTION.test(questionText)) return null;
   const rawOptions = readOptions(pickField(q, 'options'));
   if (!rawOptions || rawOptions.length !== 4) return null;
   const options = stripOptionLabels(rawOptions.map(readOptionText));
-  if (options.some((o) => !o)) return null;
+  if (options.some((o) => !o) || hasPlaceholderOptions(options)) return null;
   // Repeated options (e.g. "Paris" twice) make the question ambiguous: picking
   // the "other" copy of the right answer would be marked wrong.
   if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) return null;
@@ -443,7 +454,9 @@ function normalizeQuestion(raw: unknown, oneBased = false): Omit<Question, 'id'>
       : resolveCorrectAnswer(rawAnswer ?? findFlaggedOption(rawOptions), options);
   if (correctAnswer === null) return null;
   const rawExplanation = pickField(q, 'explanation');
-  const explanation = typeof rawExplanation === 'string' ? rawExplanation.trim() : '';
+  const explanationText = typeof rawExplanation === 'string' ? rawExplanation.trim() : '';
+  // Left empty, the quiz shows the correct answer instead.
+  const explanation = PLACEHOLDER_EXPLANATION.test(explanationText) ? '' : explanationText;
   return {
     question: questionText.trim(),
     ...shuffleOptions(options, correctAnswer, explanation),
