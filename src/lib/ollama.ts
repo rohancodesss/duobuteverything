@@ -308,6 +308,10 @@ const POSITION_DEPENDENT = [
 const EXPLANATION_NAMES_OPTION = [
   /\b(?:[Oo]ption|[Aa]nswer|[Cc]hoice)s?\s*(?:is\s*)?:?\s*(?:\([A-D]\)|[A-D]\b)/,
   /(?:\([A-D]\)|\b[A-D])\s+(?:is|are|was|were)\s+(?:the\s+)?(?:only\s+)?(?:correct|incorrect|right|wrong|true|false|answer)\b/,
+  // By number or place: "Option 3 is correct", "the third option". "Answer" is
+  // left out of the numbered form, since "the answer is 4" is usually a value.
+  /\b(?:option|choice)s?\s*(?:is\s*)?[:#]?\s*\(?[1-4]\b(?![.,]\d)/i,
+  /\b(?:first|second|third|fourth|last)\s+(?:option|choice|answer)\b/i,
 ];
 
 export function shuffleOptions(

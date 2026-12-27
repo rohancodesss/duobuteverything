@@ -209,8 +209,16 @@ test('keeps the order when the explanation names an option by letter', () => {
   }
 });
 
+test('keeps the order when the explanation names an option by number or place', () => {
+  for (const explanation of ['Option 3 is correct.', 'The correct choice is 3.', 'Options 1 and 2 are cities elsewhere.', 'The third option is the capital.', 'The last answer is in Spain.']) {
+    for (let i = 0; i < 50; i++) {
+      assert.deepEqual(shuffleOptions(CITIES, 2, explanation), { options: CITIES, correctAnswer: 2 }, explanation);
+    }
+  }
+});
+
 test('still shuffles when the explanation only mentions ordinary words', () => {
-  for (const explanation of ['The answer is a city in Germany.', 'Another option became the capital.', 'Vitamin C is unrelated.', 'Berlin is correct.']) {
+  for (const explanation of ['The answer is 4.', 'Berlin was the third city to host it.', 'The option 1990 offered was reunification.','The answer is a city in Germany.', 'Another option became the capital.', 'Vitamin C is unrelated.', 'Berlin is correct.']) {
     const firsts = new Set(Array.from({ length: 200 }, () => shuffleOptions(CITIES, 2, explanation).options[0]));
     assert.ok(firsts.size > 1, explanation);
   }
