@@ -373,7 +373,11 @@ function findFlaggedOption(rawOptions: unknown[]): number | undefined {
 const FIELD_ALIASES = {
   question: ['question', 'questionText', 'prompt', 'text'],
   options: ['options', 'choices', 'answers'],
-  correctAnswer: ['correctAnswer', 'correct_answer', 'correctIndex', 'answer', 'correct'],
+  correctAnswer: [
+    'correctAnswer', 'correct_answer', 'correctIndex', 'answer', 'correct',
+    'correctAnswerIndex', 'correct_answer_index', 'correct_index', 'answerIndex', 'answer_index',
+    'correctOption', 'correct_option',
+  ],
   explanation: ['explanation', 'reason', 'rationale'],
 } as const;
 

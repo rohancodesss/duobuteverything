@@ -45,6 +45,16 @@ test('reads the correct answer in every format models use', () => {
   }
 });
 
+test('finds the answer under the other field names models use', () => {
+  const fields = {
+    correct_answer: 'Berlin', answer: 'C', correctAnswerIndex: 2, correct_answer_index: 2, correct_index: 2,
+    answerIndex: 2, answer_index: '2', correctOption: 'C', correct_option: 'Berlin',
+  };
+  for (const [field, value] of Object.entries(fields)) {
+    assert.equal(answerText([makeQuestion({ correctAnswer: undefined, [field]: value })]), 'Berlin', field);
+  }
+});
+
 test('reads an answer with a lead-in before the option text', () => {
   for (const correctAnswer of ['Answer: Berlin', 'The correct answer is Berlin', 'The answer is C', 'Option C: Berlin', 'Answer: (C) Berlin']) {
     assert.equal(answerText([makeQuestion({ correctAnswer })]), 'Berlin', correctAnswer);
