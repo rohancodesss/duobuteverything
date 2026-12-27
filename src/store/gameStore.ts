@@ -123,6 +123,12 @@ function levelForXp(xp: number): number {
   return Math.floor(xp / LEVEL_UP_XP) + 1;
 }
 
+// Whether the latest answer's XP crossed into a new level. Unlike showConfetti,
+// which clears after a few seconds, this holds until the next answer.
+export function hasJustLeveledUp({ xp, lastXpGain }: { xp: number; lastXpGain: number }): boolean {
+  return levelForXp(xp) > levelForXp(xp - lastXpGain);
+}
+
 export const useGameStore = create<GameStore>((set, get) => ({
   currentTopic: '',
   currentQuestionIndex: 0,

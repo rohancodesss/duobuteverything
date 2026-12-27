@@ -5,6 +5,7 @@ import {
   MAX_HEARTS,
   TIMER_DURATION_SECONDS,
   XP_PER_QUESTION,
+  hasJustLeveledUp,
   useGameStore,
 } from '../src/store/gameStore.ts';
 
@@ -134,6 +135,22 @@ test('crossing a level boundary levels up', () => {
   store().answerQuestion(0);
   assert.equal(store().level, 2);
   assert.equal(store().showConfetti, true);
+});
+
+test('the level-up message shows only for the answer that reached the level', () => {
+  useGameStore.setState({ xp: LEVEL_UP_XP - XP_PER_QUESTION, level: 1 });
+  store().setQuestions(QUESTIONS);
+  assert.equal(hasJustLeveledUp(store()), false);
+  store().answerQuestion(0);
+  assert.equal(hasJustLeveledUp(store()), true);
+
+  store().nextQuestion();
+  store().answerQuestion(0);
+  assert.equal(hasJustLeveledUp(store()), false);
+
+  store().nextQuestion();
+  store().answerQuestion(1);
+  assert.equal(hasJustLeveledUp(store()), false);
 });
 
 test('the streak grows after yesterday, holds today and restarts after a gap', () => {

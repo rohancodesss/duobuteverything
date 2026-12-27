@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { FiArrowRight, FiRotateCcw, FiCheck, FiX } from 'react-icons/fi';
-import { useGameStore, XP_PER_QUESTION } from '../store/gameStore';
+import { hasJustLeveledUp, useGameStore, XP_PER_QUESTION } from '../store/gameStore';
 import ConfettiExplosion from 'react-confetti-explosion';
 import TopBar from './TopBar';
 import { playCorrectSound, playIncorrectSound } from '../lib/sound';
@@ -24,6 +24,8 @@ export default function QuizEngine() {
   const selectedAnswer = useGameStore((s) => s.selectedAnswer);
   const showConfetti = useGameStore((s) => s.showConfetti);
   const lastXpGain = useGameStore((s) => s.lastXpGain);
+  const level = useGameStore((s) => s.level);
+  const leveledUp = useGameStore(hasJustLeveledUp);
   const answerQuestion = useGameStore((s) => s.answerQuestion);
   const nextQuestion = useGameStore((s) => s.nextQuestion);
   const resetQuiz = useGameStore((s) => s.resetQuiz);
@@ -258,6 +260,11 @@ export default function QuizEngine() {
                           <span className="ml-1 text-sm font-semibold">(fast answer bonus!)</span>
                         )}
                       </p>
+                      {/* Confetti alone is invisible to screen readers and is
+                          switched off with reduced motion. */}
+                      {leveledUp && (
+                        <p className="font-bold text-duo-green-dark">Level up! You reached level {level}.</p>
+                      )}
                       {question.explanation && (
                         <p className="text-sm text-duo-text-light mt-1">{question.explanation}</p>
                       )}

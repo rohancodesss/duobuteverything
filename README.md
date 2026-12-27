@@ -57,7 +57,7 @@ Type a topic, hit **"Generate Quiz"**, and start learning!
 | **Topic-Agnostic** | Any subject — science, history, coding, cooking |
 | **On-Device AI** | Ollama runs locally. No cloud, no API costs, no data leakage |
 | **Hearts System** | Start with 5 hearts, lose 1 per wrong answer, refill screen at 0; refilling mid-quiz picks the quiz up where you left off |
-| **XP & Levels** | +10 XP per correct answer, 100 XP per level, confetti on level up |
+| **XP & Levels** | +10 XP per correct answer, 100 XP per level, confetti and a message on level up |
 | **Daily Streak** | Fire icon tracks consecutive active days |
 | **Timed Mode** | Optional 30s per question; running out costs a heart, answering within 10s earns +5 bonus XP; the clock pauses while the window is minimized or hidden |
 | **Results Screen** | Score and XP earned at the end of each quiz, a review of every missed question with its correct answer and explanation, a **Practice missed questions** button to drill just those, and a Retry button to replay the whole quiz (options reshuffled) |
@@ -126,7 +126,7 @@ The prompt is carefully engineered with few-shot examples and strict formatting 
 | **Hearts** | 5 max. -1 on wrong. Lock screen at 0. Refill button resets and resumes the quiz in progress |
 | **XP** | +10 per correct. 100 XP thresholds per level |
 | **Streak** | Timestamps compared daily. Resets after 1 missed day |
-| **Level-Up** | Confetti explosion animation via `react-confetti-explosion` |
+| **Level-Up** | Confetti explosion animation via `react-confetti-explosion`, plus a "Level up!" line in the answer feedback |
 
 ## 🛠 Tech Stack
 
