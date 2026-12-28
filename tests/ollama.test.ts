@@ -64,6 +64,19 @@ test('reads an answer with a lead-in before the option text', () => {
   assert.equal(parse([makeQuestion({ options: [2, 4, 6, 8], correctAnswer: 'Option 2' })]), null);
 });
 
+test('matches an answer to its option despite stray quotes or a full stop', () => {
+  for (const correctAnswer of ['Berlin.', '"Berlin"', "'berlin'.", 'The answer is Berlin.', 'C) Berlin.']) {
+    assert.equal(answerText([makeQuestion({ correctAnswer })]), 'Berlin', correctAnswer);
+  }
+  assert.equal(answerText([makeQuestion({ options: CITIES.map((c) => `${c}.`), correctAnswer: 'Berlin' })]), 'Berlin.');
+  // The options are letters here, so "B." names the last one, not the second.
+  assert.equal(answerText([makeQuestion({ options: ['C', 'G', 'E', 'B'], correctAnswer: 'B.' })]), 'B');
+  // Two options fit, or the number could be a position: still dropped.
+  assert.equal(parse([makeQuestion({ options: ['"x"', "'x'", 'y', 'z'], correctAnswer: 'x' })]), null);
+  assert.equal(parse([makeQuestion({ options: [2, 4, 6, 8], correctAnswer: '2.' })]), null);
+  assert.equal(parse([makeQuestion({ correctAnswer: 'B) Berlin.' })]), null);
+});
+
 test('reads a numeric answer as the option value when it is not an index', () => {
   assert.equal(answerText([makeQuestion({ options: [2, 4, 6, 8], correctAnswer: 8 })]), '8');
 });

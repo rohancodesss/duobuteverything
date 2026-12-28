@@ -233,6 +233,23 @@ export async function generateQuiz(
 // parenthesized "(C) Berlin" some models use.
 const OPTION_LABEL = /^(?:\(([A-Da-d])\)|([A-Da-d])\s*[).:])\s+(.+)$/;
 
+// Finds the option an answer spells out. Models often finish the answer like a
+// sentence or quote it ("Berlin.", "'Berlin'") when the option has neither, so
+// fall back to ignoring those, as long as only one option fits. A bare number is
+// left alone: "2." could be a position or a value.
+function stripAnswerPunctuation(text: string): string {
+  return text.toLowerCase().replace(/^["'\u201c\u2018]+|["'\u201d\u2019.,]+$/g, '').trim();
+}
+
+function findOptionByText(options: string[], text: string): number {
+  const exact = options.findIndex((o) => o.toLowerCase() === text.toLowerCase());
+  if (exact >= 0) return exact;
+  const loose = stripAnswerPunctuation(text);
+  if (!loose || /^\d+$/.test(loose)) return -1;
+  const matches = options.flatMap((o, i) => (stripAnswerPunctuation(o) === loose ? [i] : []));
+  return matches.length === 1 ? matches[0] : -1;
+}
+
 // Small models don't always follow the 0-based index rule: besides 2 they
 // emit "2", a letter ("C", "c)", "(C)"), the text of the correct option itself, or
 // both ("C) Paris"). Some also wrap the answer in a one-item array ([2],
@@ -256,7 +273,7 @@ function resolveCorrectAnswer(raw: unknown, options: string[]): number | null {
   // Check the option text before reading a letter: when the options are
   // letters themselves (notes ["C", "G", "E", "B"], grades), "B" names that
   // option, not the second position.
-  const idx = options.findIndex((o) => o.toLowerCase() === answer.toLowerCase());
+  const idx = findOptionByText(options, answer);
   if (idx >= 0) return idx;
   // Models also spell the letter out: "Option C", "Answer: b", "Choice (D)".
   const bareAnswer = answer.replace(/^(?:the\s+)?(?:correct\s+)?(?:option|answer|choice)\s*(?:is\b)?\s*[:#-]?\s*/i, '');
@@ -265,7 +282,7 @@ function resolveCorrectAnswer(raw: unknown, options: string[]): number | null {
   // The same lead-in can come before the option's text: "Answer: Paris". A
   // number is left out, since "Option 2" could be a position or a value.
   if (!/^\d+$/.test(bareAnswer)) {
-    const byText = options.findIndex((o) => o.toLowerCase() === bareAnswer.toLowerCase());
+    const byText = findOptionByText(options, bareAnswer);
     if (byText >= 0) return byText;
   }
   // Only trust a "letter + text" answer when both halves agree, so a
@@ -273,7 +290,7 @@ function resolveCorrectAnswer(raw: unknown, options: string[]): number | null {
   const labelled = bareAnswer.match(OPTION_LABEL);
   if (labelled) {
     const letterIdx = (labelled[1] ?? labelled[2]).toUpperCase().charCodeAt(0) - 65;
-    if (options[letterIdx]?.toLowerCase() === labelled[3].trim().toLowerCase()) return letterIdx;
+    if (findOptionByText(options, labelled[3].trim()) === letterIdx) return letterIdx;
   }
   return null;
 }
