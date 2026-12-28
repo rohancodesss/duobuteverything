@@ -130,9 +130,18 @@ test('accepts labelled, letter-keyed and object-wrapped options', () => {
     ['A) Paris', 'B) Rome', 'C) Berlin', 'D) Madrid'],
     { a: 'Paris', b: 'Rome', c: 'Berlin', d: 'Madrid' },
     CITIES.map((text) => ({ text })),
+    CITIES.map((text, i) => ({ ['ABCD'[i]]: text })),
+    [{ A: 'Paris', B: 'Rome', C: 'Berlin', D: 'Madrid' }],
   ];
   for (const options of variants) {
     assert.equal(answerText([makeQuestion({ options })]), 'Berlin', JSON.stringify(options));
+  }
+});
+
+test('drops letter-keyed option lists with a repeated or unknown letter', () => {
+  for (const letters of ['AABC', 'ABCE']) {
+    const options = CITIES.map((text, i) => ({ [letters[i]]: text }));
+    assert.equal(parse([makeQuestion({ options })]), null, letters);
   }
 });
 

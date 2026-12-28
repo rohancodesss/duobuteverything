@@ -348,9 +348,16 @@ export function shuffleOptions(
 
 // Models sometimes key the options by letter instead of using an array:
 // {"A": "Paris", "B": "Rome", ...}. Accept that only when the keys are
-// exactly A-D (any case), and read them in A-D order.
+// exactly A-D (any case), and read them in A-D order. The same letters can also
+// arrive inside a list, as [{"A": "Paris"}, {"B": "Rome"}, ...] or all in one
+// object, [{"A": "Paris", "B": "Rome", ...}]; merge those first.
 function readOptions(raw: unknown): unknown[] | null {
-  if (Array.isArray(raw)) return raw;
+  if (Array.isArray(raw)) {
+    const isObjectList = raw.every((o) => o && typeof o === 'object' && !Array.isArray(o));
+    const entries = isObjectList ? raw.flatMap((o) => Object.entries(o as object)) : [];
+    // A repeated letter would silently overwrite an option, so need exactly 4.
+    return (entries.length === 4 && readOptions(Object.fromEntries(entries))) || raw;
+  }
   if (!raw || typeof raw !== 'object') return null;
   const byLetter = new Map(Object.entries(raw).map(([k, v]) => [k.trim().toUpperCase(), v]));
   if (byLetter.size !== 4 || !['A', 'B', 'C', 'D'].every((l) => byLetter.has(l))) return null;
