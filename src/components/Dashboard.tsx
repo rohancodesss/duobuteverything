@@ -120,6 +120,26 @@ export default function Dashboard() {
     };
   }, []);
 
+  // Starting Ollama means switching to a terminal and back. Check again on
+  // return, or Generate stays disabled until the status line is clicked. It
+  // stays "Offline" meanwhile, so an unsuccessful check doesn't flicker.
+  useEffect(() => {
+    if (ollamaStatus !== 'offline') return;
+    let cancelled = false;
+    const recheck = async () => {
+      const ok = await checkOllama();
+      if (cancelled || !ok) return;
+      setOllamaStatus('online');
+      // Whatever it says ("Ollama is not running...") is now out of date.
+      setStatusMsg('');
+    };
+    window.addEventListener('focus', recheck);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('focus', recheck);
+    };
+  }, [ollamaStatus]);
+
   // Every click would otherwise start another multi-minute pull of the same
   // model, with their status messages overwriting each other.
   const handleStartSetup = async () => {

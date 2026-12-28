@@ -38,6 +38,8 @@
 ollama serve
 ```
 
+If the app is already open and shows "Ollama: Offline", just switch back to it: it checks again whenever its window regains focus.
+
 ### 2. Launch the app
 ```bash
 npm install
