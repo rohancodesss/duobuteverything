@@ -172,6 +172,14 @@ test('the streak grows after yesterday, holds today and restarts after a gap', (
   assert.equal(store().streak, 1);
 });
 
+test('starting a quiz drops a streak that lapsed while the app stayed open', () => {
+  for (const [daysAgo, expected] of [[0, 7], [1, 7], [2, 0]]) {
+    useGameStore.setState({ streak: 7, lastActiveDate: localDate(daysAgo) });
+    store().setQuestions(QUESTIONS);
+    assert.equal(store().streak, expected, `${daysAgo} days ago`);
+  }
+});
+
 function withSavedState(saved: unknown, fn: () => void) {
   const data = new Map<string, string>([['duo_game_state', JSON.stringify(saved)]]);
   const stub = {

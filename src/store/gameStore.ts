@@ -19,6 +19,12 @@ function isYesterday(dateStr: string): boolean {
   return dateStr === toLocalDateString(y);
 }
 
+// A streak survives until a whole day passes without a correct answer.
+function currentStreak(streak: number, lastActiveDate: string): number {
+  const lapsed = lastActiveDate !== '' && lastActiveDate !== getToday() && !isYesterday(lastActiveDate);
+  return lapsed ? 0 : streak;
+}
+
 const STORAGE_KEY = 'duo_game_state';
 
 export interface MissedQuestion {
@@ -162,7 +168,19 @@ export const useGameStore = create<GameStore>((set, get) => ({
 
   setGenerating: (v) => set({ isGenerating: v }),
 
-  setQuestions: (questions) => set({ questions, currentQuestionIndex: 0, quizResult: 'idle', selectedAnswer: null, correctCount: 0, quizXpEarned: 0, missedQuestions: [], timeLeft:TIMER_DURATION_SECONDS }),
+  setQuestions: (questions) => set((state) => ({
+    questions,
+    currentQuestionIndex: 0,
+    quizResult: 'idle',
+    selectedAnswer: null,
+    correctCount: 0,
+    quizXpEarned: 0,
+    missedQuestions: [],
+    timeLeft: TIMER_DURATION_SECONDS,
+    // Saved progress is only loaded at startup, so an app left open for days
+    // would show a lapsed streak that drops to 1 on the first correct answer.
+    streak: currentStreak(state.streak, state.lastActiveDate),
+  })),
 
   answerQuestion: (selectedIndex) => {
     const state = get();
@@ -283,12 +301,8 @@ export const useGameStore = create<GameStore>((set, get) => ({
   loadState: () => {
     const saved = loadFromStorage();
     if (saved) {
-      const today = getToday();
       const lastActiveDate = typeof saved.lastActiveDate === 'string' ? saved.lastActiveDate : '';
-      let streak = readCount(saved.streak, 0, 0);
-      if (lastActiveDate && lastActiveDate !== today && !isYesterday(lastActiveDate)) {
-        streak = 0;
-      }
+      const streak = currentStreak(readCount(saved.streak, 0, 0), lastActiveDate);
       const hearts = Math.min(MAX_HEARTS, readCount(saved.hearts, MAX_HEARTS, 0));
       const xp = readCount(saved.xp, 0, 0);
       set({
