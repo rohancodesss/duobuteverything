@@ -412,6 +412,22 @@ function pickField(q: Record<string, unknown>, field: keyof typeof FIELD_ALIASES
   return undefined;
 }
 
+// Some replies have no option list at all and put each option straight on the
+// question: {"question": "...", "A": "Paris", "B": "Rome", ...}, or the same
+// with "optionA" / "option_a". Gather those so all four letters must be there,
+// once each, for them to count.
+const OPTION_FIELD = /^(?:(?:option|choice)[\s_-]?)?([A-D])$/i;
+
+function readQuestionOptions(q: Record<string, unknown>): unknown[] | null {
+  const list = pickField(q, 'options');
+  if (list !== undefined) return readOptions(list);
+  const lettered = Object.entries(q).flatMap(([key, value]) => {
+    const letter = key.trim().match(OPTION_FIELD)?.[1];
+    return letter ? [[letter.toUpperCase(), value] as const] : [];
+  });
+  return lettered.length === 4 ? readOptions(Object.fromEntries(lettered)) : null;
+}
+
 // Models often number their questions ("1. What is...", "Q3: Which...",
 // "Question 2) Who..."), which duplicates the UI's own "3 / 10" counter and
 // stops the duplicate check from spotting the same question under a new number.
@@ -446,7 +462,7 @@ function usesOneBasedAnswers(rawQuestions: unknown[]): boolean {
     const q = raw as Record<string, unknown>;
     const answer = readAnswerNumber(pickField(q, 'correctAnswer'));
     if (answer === null) continue;
-    const options = readOptions(pickField(q, 'options'));
+    const options = readQuestionOptions(q);
     if (!options || options.length !== 4) continue;
     if (stripOptionLabels(options.map(readOptionText)).includes(String(answer))) continue;
     positions.push(answer);
@@ -475,7 +491,7 @@ function normalizeQuestion(raw: unknown, oneBased = false): Omit<Question, 'id'>
   if (typeof rawQuestion !== 'string' || !rawQuestion.trim()) return null;
   const questionText = stripQuestionNumber(rawQuestion);
   if (PLACEHOLDER_QUESTION.test(questionText)) return null;
-  const rawOptions = readOptions(pickField(q, 'options'));
+  const rawOptions = readQuestionOptions(q);
   if (!rawOptions || rawOptions.length !== 4) return null;
   const options = stripOptionLabels(rawOptions.map(readOptionText));
   if (options.some((o) => !o) || hasPlaceholderOptions(options)) return null;

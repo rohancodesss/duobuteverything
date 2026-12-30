@@ -145,6 +145,18 @@ test('drops letter-keyed option lists with a repeated or unknown letter', () => 
   }
 });
 
+test('reads options written as fields of the question itself', () => {
+  const fields = (keys: string[]) =>
+    makeQuestion({ options: undefined, correctAnswer: 'C', ...Object.fromEntries(keys.map((key, i) => [key, CITIES[i]])) });
+  for (const keys of [['A', 'B', 'C', 'D'], ['a', 'b', 'c', 'd'], ['optionA', 'optionB', 'optionC', 'optionD'], ['choice_a', 'choice_b', 'choice_c', 'choice_d']]) {
+    assert.equal(answerText([fields(keys)]), 'Berlin', keys.join());
+  }
+  // A missing or repeated letter leaves the options in doubt.
+  for (const keys of [['A', 'B', 'C'], ['A', 'B', 'C', 'c'], ['A', 'B', 'C', 'E']]) {
+    assert.equal(parse([fields(keys)]), null, keys.join());
+  }
+});
+
 test('reads the answer from a flag on the option itself', () => {
   const flag = (key: string, value: unknown, ...correct: string[]) =>
     CITIES.map((text) => ({ text, [key]: correct.includes(text) ? value : false }));
