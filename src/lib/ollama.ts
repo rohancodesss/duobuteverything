@@ -507,7 +507,7 @@ function normalizeQuestion(raw: unknown, oneBased = false): Omit<Question, 'id'>
   if (correctAnswer === null) return null;
   const rawExplanation = pickField(q, 'explanation');
   const explanationText = typeof rawExplanation === 'string' ? rawExplanation.trim() : '';
-  // Left empty, the quiz shows the correct answer instead.
+  // Left empty, the quiz shows only the correct answer.
   const explanation = PLACEHOLDER_EXPLANATION.test(explanationText) ? '' : explanationText;
   return {
     question: questionText.trim(),

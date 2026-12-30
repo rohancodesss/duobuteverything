@@ -277,11 +277,14 @@ export default function QuizEngine() {
                       <p className="font-bold text-duo-red">
                         {selectedAnswer === null ? "Time's up!" : 'Incorrect!'} -1 Heart
                       </p>
-                      {/* Without an explanation, at least say what the right answer was. */}
-                      <p className="text-sm text-duo-text-light mt-1">
-                        {question.explanation ||
-                          `Correct answer: ${OPTION_LABELS[question.correctAnswer]}. ${question.options[question.correctAnswer]}`}
+                      {/* Always name the right answer: explanations often don't, and
+                          the green highlight on the option isn't announced. */}
+                      <p className="text-sm font-semibold text-duo-text mt-1">
+                        Correct answer: {OPTION_LABELS[question.correctAnswer]}. {question.options[question.correctAnswer]}
                       </p>
+                      {question.explanation && (
+                        <p className="text-sm text-duo-text-light mt-1">{question.explanation}</p>
+                      )}
                     </div>
                   </div>
                 )}
