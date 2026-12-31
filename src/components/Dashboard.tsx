@@ -249,6 +249,10 @@ export default function Dashboard() {
           type="button"
           autoFocus
           onClick={cancelGeneration}
+          // Still holding the Enter that submitted the topic must not cancel it.
+          onKeyDown={(e) => {
+            if (e.repeat) e.preventDefault();
+          }}
           className="flex items-center gap-1 text-sm font-semibold text-duo-text-light hover:text-duo-text transition-colors"
         >
           <FiX aria-hidden="true" /> Cancel <span className="sr-only">quiz generation</span>

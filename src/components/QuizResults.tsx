@@ -100,10 +100,14 @@ export default function QuizResults() {
             </section>
           )}
 
-          {/* Focused on mount so Enter (used to advance during the quiz) continues here too. */}
+          {/* Focused on mount so Enter (used to advance during the quiz) continues here too.
+              Still holding the Enter that opened this screen must not close it unread. */}
           <button
             autoFocus
             onClick={resetQuiz}
+            onKeyDown={(e) => {
+              if (e.repeat) e.preventDefault();
+            }}
             className="w-full bg-duo-green hover:bg-duo-green-dark text-white font-bold text-lg py-4 rounded-2xl border-b-4 border-duo-green-dark hover:border-duo-green-dark/80 active:border-b-2 active:mt-[18px] transition-all flex items-center justify-center gap-2"
           >
             Back to Dashboard <FiArrowRight />

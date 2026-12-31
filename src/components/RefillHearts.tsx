@@ -27,10 +27,14 @@ export default function RefillHearts() {
         </p>
 
         {/* Losing the last heart usually happens mid-quiz from the keyboard
-            (1-4 / A-D); focus the button so Enter refills without the mouse. */}
+            (1-4 / A-D); focus the button so Enter refills without the mouse.
+            Still holding the Enter that gave the wrong answer must not count. */}
         <button
           autoFocus
           onClick={refillHearts}
+          onKeyDown={(e) => {
+            if (e.repeat) e.preventDefault();
+          }}
           className="w-full bg-duo-green hover:bg-duo-green-dark text-white font-bold text-lg py-4 rounded-2xl border-b-4 border-duo-green-dark hover:border-duo-green-dark/80 active:border-b-2 active:mt-[18px] transition-all flex items-center justify-center gap-2"
         >
           <FiRotateCcw aria-hidden="true" /> Refill Hearts ({MAX_HEARTS})
