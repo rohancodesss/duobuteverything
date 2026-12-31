@@ -206,6 +206,23 @@ test('finds the quiz inside code fences, bare arrays and other wrappers', () => 
   }
 });
 
+test('reads questions keyed by number instead of listed', () => {
+  const first = makeQuestion();
+  const second = makeQuestion({ question: 'Second?' });
+  const replies = [
+    { topic: 'Capitals', questions: { 1: first, 2: second } },
+    { topic: 'Capitals', question1: first, question2: second },
+    { quiz: { questions: { Q1: first, Q2: second } } },
+    { quiz: { question_1: first, question_2: second } },
+  ];
+  for (const reply of replies) {
+    const quiz = parseQuizResponse(JSON.stringify(reply));
+    assert.deepEqual(quiz?.questions.map((q) => q.question), [first.question, 'Second?'], JSON.stringify(reply));
+  }
+  // Numbered entries that aren't questions still leave nothing to show.
+  assert.equal(parseQuizResponse('{"questions": {"1": {"note": "none"}, "2": "Paris"}}'), null);
+});
+
 test('repairs trailing commas without touching commas inside text', () => {
   const question = 'Which list is valid: [a, ]?';
   const reply = `{"questions": [${JSON.stringify(makeQuestion({ question })).replace('"]', '",]')},]}`;

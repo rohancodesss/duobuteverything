@@ -601,16 +601,28 @@ function removeTrailingCommas(json: string): string {
 // {"items": [...]}, or one level deeper as {"quiz": {"questions": [...]}}.
 const QUESTION_LIST_KEYS = ['questions', 'quiz', 'items', 'data'];
 
+// The list can also be an object with numbered keys: {"1": {...}, "2": {...}} or
+// {"question1": {...}, "question2": {...}}, in place of the array or of the
+// whole reply. Other keys (such as "topic") are ignored.
+const NUMBERED_KEY = /^(?:(?:question|q)[\s_-]?)?\d{1,2}$/i;
+
+function readNumberedQuestions(obj: Record<string, unknown>): unknown[] | null {
+  const questions = Object.entries(obj)
+    .filter(([key, value]) => NUMBERED_KEY.test(key.trim()) && value && typeof value === 'object' && !Array.isArray(value))
+    .map(([, value]) => value);
+  return questions.length > 0 ? questions : null;
+}
+
 function findQuestionList(obj: Record<string, unknown>, depth = 0): unknown[] | null {
   for (const key of QUESTION_LIST_KEYS) {
     const value = obj[key];
     if (Array.isArray(value)) return value;
-    if (depth === 0 && value && typeof value === 'object') {
-      const nested = findQuestionList(value as Record<string, unknown>, 1);
+    if (depth < 2 && value && typeof value === 'object') {
+      const nested = findQuestionList(value as Record<string, unknown>, depth + 1);
       if (nested) return nested;
     }
   }
-  return null;
+  return readNumberedQuestions(obj);
 }
 
 /**
