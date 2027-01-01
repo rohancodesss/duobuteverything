@@ -37,7 +37,24 @@ function createWindow() {
   }
 }
 
-app.whenReady().then(createWindow);
+// Two copies would share one localStorage database, which only the first can
+// open, so XP and streaks earned in the second would be lost. Bring the
+// running window forward instead.
+if (app.requestSingleInstanceLock()) {
+  app.on('second-instance', () => {
+    const [win] = BrowserWindow.getAllWindows();
+    if (!win) {
+      // On macOS the app keeps running with its window closed.
+      app.whenReady().then(createWindow);
+      return;
+    }
+    if (win.isMinimized()) win.restore();
+    win.focus();
+  });
+  app.whenReady().then(createWindow);
+} else {
+  app.quit();
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
