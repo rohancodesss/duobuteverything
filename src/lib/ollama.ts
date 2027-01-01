@@ -179,10 +179,18 @@ export async function generateQuiz(
   topic: string,
   model: string = DEFAULT_MODEL,
   cancelSignal?: AbortSignal,
+  timeoutMs: number = GENERATE_TIMEOUT,
 ): Promise<string> {
   const prompt = buildQuizPrompt(topic);
-  const timeout = AbortSignal.timeout(GENERATE_TIMEOUT);
+  const timeout = AbortSignal.timeout(timeoutMs);
   const signal = cancelSignal ? AbortSignal.any([cancelSignal, timeout]) : timeout;
+  // The signal also covers reading the body, so either step can be cut short.
+  const throwIfStopped = () => {
+    if (cancelSignal?.aborted) throw new GenerationCancelledError();
+    if (timeout.aborted) {
+      throw new Error(`Ollama took longer than ${timeoutMs / 1000}s to respond. Try a shorter topic or a smaller model.`);
+    }
+  };
   let res: Response;
   try {
     res = await fetch(`${OLLAMA_BASE}/api/generate`, {
@@ -201,11 +209,8 @@ export async function generateQuiz(
       }),
       signal,
     });
-  } catch (err) {
-    if (cancelSignal?.aborted) throw new GenerationCancelledError();
-    if (err instanceof DOMException && err.name === 'TimeoutError') {
-      throw new Error(`Ollama took longer than ${GENERATE_TIMEOUT / 1000}s to respond. Try a shorter topic or a smaller model.`);
-    }
+  } catch {
+    throwIfStopped();
     throw new Error('Could not reach Ollama. Make sure it is running (ollama serve).');
   }
   if (!res.ok) {
@@ -221,8 +226,7 @@ export async function generateQuiz(
   try {
     data = await res.json();
   } catch {
-    // Cancelling while the body is still streaming in aborts the read too.
-    if (cancelSignal?.aborted) throw new GenerationCancelledError();
+    throwIfStopped();
     throw new Error('Ollama sent back an unreadable response. Try again.');
   }
   const response = data && typeof data === 'object' ? (data as { response?: unknown }).response : undefined;
