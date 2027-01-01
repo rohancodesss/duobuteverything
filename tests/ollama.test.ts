@@ -108,9 +108,23 @@ test('drops questions whose answer is missing, out of range or contradictory', (
 });
 
 test('drops questions with the wrong number of options, or repeated or blank ones', () => {
-  for (const options of [['Paris', 'Rome', 'Berlin'], ['Paris', 'paris', 'Berlin', 'Rome'], ['Paris', ' ', 'Berlin', 'Rome']]) {
+  for (const options of [
+    ['Paris', 'Rome', 'Berlin'],
+    ['Paris', 'paris', 'Berlin', 'Rome'],
+    ['A cat', 'a cat', 'A dog', 'A cow'],
+    ['Paris', ' ', 'Berlin', 'Rome'],
+  ]) {
     assert.equal(parse([makeQuestion({ options })]), null, JSON.stringify(options));
   }
+});
+
+test('keeps options that differ only by the case of a single letter', () => {
+  const options = ['git branch -d', 'git branch -D', 'git branch -m', 'git rm'];
+  for (const correctAnswer of [1, 'B', 'git branch -D', '"git branch -D".', 'B) git branch -D']) {
+    assert.equal(answerText([makeQuestion({ options, correctAnswer })]), 'git branch -D', String(correctAnswer));
+  }
+  // Neither option is written this way, so which one is meant is a guess.
+  assert.equal(parse([makeQuestion({ options, correctAnswer: 'GIT BRANCH -d' })]), null);
 });
 
 test("drops placeholder text copied from the prompt's example", () => {

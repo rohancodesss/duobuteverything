@@ -236,18 +236,32 @@ const OPTION_LABEL = /^(?:\(([A-Da-d])\)|([A-Da-d])\s*[).:])\s+(.+)$/;
 // Finds the option an answer spells out. Models often finish the answer like a
 // sentence or quote it ("Berlin.", "'Berlin'") when the option has neither, so
 // fall back to ignoring those, as long as only one option fits. A bare number is
-// left alone: "2." could be a position or a value.
+// left alone: "2." could be a position or a value. Each step tries the exact
+// case first, since options may differ only by it ("-d" and "-D").
 function stripAnswerPunctuation(text: string): string {
-  return text.toLowerCase().replace(/^["'\u201c\u2018]+|["'\u201d\u2019.,]+$/g, '').trim();
+  return text.replace(/^["'\u201c\u2018]+|["'\u201d\u2019.,]+$/g, '').trim();
+}
+
+function findOptionIgnoringCase(options: string[], text: string): number {
+  const exact = options.flatMap((o, i) => (o === text ? [i] : []));
+  if (exact.length === 1) return exact[0];
+  const anyCase = options.flatMap((o, i) => (o.toLowerCase() === text.toLowerCase() ? [i] : []));
+  return anyCase.length === 1 ? anyCase[0] : -1;
 }
 
 function findOptionByText(options: string[], text: string): number {
-  const exact = options.findIndex((o) => o.toLowerCase() === text.toLowerCase());
-  if (exact >= 0) return exact;
+  const match = findOptionIgnoringCase(options, text);
+  if (match >= 0) return match;
   const loose = stripAnswerPunctuation(text);
   if (!loose || /^\d+$/.test(loose)) return -1;
-  const matches = options.flatMap((o, i) => (stripAnswerPunctuation(o) === loose ? [i] : []));
-  return matches.length === 1 ? matches[0] : -1;
+  return findOptionIgnoringCase(options.map(stripAnswerPunctuation), loose);
+}
+
+// Options count as repeated when they differ only in capitalization ("Paris"
+// and "paris"). A letter on its own keeps its case: "git branch -d" and "-D",
+// or the units g and G, are different answers. The article in "A cat" is not.
+function repeatedOptionKey(option: string): string {
+  return option.replace(/^a (?=\w)|[a-z]{2,}/gi, (word) => word.toLowerCase());
 }
 
 // Small models don't always follow the 0-based index rule: besides 2 they
@@ -497,7 +511,7 @@ function normalizeQuestion(raw: unknown, oneBased = false): Omit<Question, 'id'>
   if (options.some((o) => !o) || hasPlaceholderOptions(options)) return null;
   // Repeated options (e.g. "Paris" twice) make the question ambiguous: picking
   // the "other" copy of the right answer would be marked wrong.
-  if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) return null;
+  if (new Set(options.map(repeatedOptionKey)).size !== options.length) return null;
   const rawAnswer = pickField(q, 'correctAnswer');
   const position = oneBased ? readAnswerNumber(rawAnswer) : null;
   const correctAnswer =
